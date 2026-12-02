@@ -11,9 +11,6 @@
 [submodule "sparta"]
 	path = sparta
 	url = git@github.com:sparta/sparta.git
-[submodule "parthenon"]
-	path = parthenon-cpu/parthenon
-	url = git@github.com:parthenon-hpc-lab/parthenon.git
 [submodule "utils/pavilion"]
 	path = utils/pavilion
 	url = git@github.com:hpc/pavilion2.git
