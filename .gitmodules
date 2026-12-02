@@ -12,7 +12,7 @@
 	path = sparta
 	url = git@github.com:sparta/sparta.git
 [submodule "parthenon"]
-	path = parthenon
+	path = parthenon-cpu/parthenon
 	url = git@github.com:parthenon-hpc-lab/parthenon.git
 [submodule "utils/pavilion"]
 	path = utils/pavilion
@@ -26,3 +26,9 @@
 [submodule "microbenchmarks/spatter"]
 	path = microbenchmarks/spatter
 	url = git@github.com:lanl/spatter.git
+[submodule "parthenon-gpu"]
+	path = parthenon-gpu
+	url = git@github.com:parthenon-hpc-lab/parthenon.git
+[submodule "parthenon-cpu"]
+	path = parthenon-cpu
+	url = git@github.com:parthenon-hpc-lab/parthenon.git
