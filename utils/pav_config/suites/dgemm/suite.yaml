@@ -34,7 +34,7 @@ performance:
         cmds:
             - "mkdir build"
             - "pushd build"
-            - "cmake -DBLAS_NAME={{blas_name}} -DBLAS_ROOT={{blas_root}} ../src/src"
+            - "cmake -DBLAS_NAME={{blas_stack.blas_name}} -DBLAS_ROOT={{blas_stack.blas_root}} ../src/src"
             - "make -j 8"
 
     run:
