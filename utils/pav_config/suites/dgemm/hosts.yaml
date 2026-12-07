@@ -1,11 +1,14 @@
 venadito:
     variables:
-        base_matrix_size: 6400
-        cpu_mathlibs:
-            - { name: "openblas", module: "", version: "", blas_root: "/usr" }
-            - { name: "libsci", module: "cray-libsci", version: "24.07.0", blas_root: "" }
-        gpu_mathlibs:
-            - { name: "cublas", module: "cudatoolkit", version: "24.7_12.5", blas_root: "${CUDA_HOME}/../../math_libs/12.2" }
-            - { name: "cublasxt", module: "cudatoolkit", version: "24.7_12.5", blas_root: "${CUDA_HOME}/../../math_libs/12.2" }
-            # This appears to present but broken
-            # - { name: "libsci_acc", module: "cray-libsci_acc", version: "24.07.0", blas_root: "" }
+        blas_stack:
+            - {blas_name: "openblas", blas_module: "", blas_version: "", blas_root: "/usr", "compiler_name": "gcc", "compiler_version": "12.3.0"}
+            - {blas_name: "openblas", blas_module: "", blas_version: "", blas_root: "/usr", "compiler_name": "cce", "compiler_version": "18.0.0"}
+            - {blas_name: "libsci", blas_module: "cray-libsci", blas_version: "24.07.0", blas_root: "", "compiler_name": "gcc", "compiler_version": "12.3.0"}
+            - {blas_name: "libsci", blas_module: "cray-libsci", blas_version: "24.07.0", blas_root: "", "compiler_name": "cce", "compiler_version": "18.0.0"}
+        threads: 144
+    build:
+        modules:
+            - "futurepe"
+    run:
+        modules:
+            - "futurepe"
