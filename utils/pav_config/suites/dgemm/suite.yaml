@@ -175,45 +175,6 @@ gpu_nvidia:
         blas_name: nvhpc
         title_string: ""
 
-gpu_hgx:
-    inherits_from: _gpu
-
-    only_if:
-        "{{sys_name}}": ["selene", "helios"]
-     
-    not_if:
-        "{{compilers}}": "PrgEnv-nvidia"
-
-    build:
-        modules+:
-            - cudatoolkit
-
-    run:
-        modules+:
-            - cudatoolkit
-
-gpu_cos:
-    inherits_from: _gpu
-
-    only_if:
-        "{{sys_name}}": ["chicoma", "venado"]
-
-    not_if:
-        "{{compilers}}": "PrgEnv-nvidia"
-
-    variables:
-        gpu_cc?: ""
-
-    build:
-        modules+:
-            - cudatoolkit
-            - "craype-accel-nvidia/{{gpu_cc}}"
-
-    run:
-        modules+:
-            - cudatoolkit
-            - "craype-accel-nvidia/{{gpu_cc}}"
-
 size_scan_cpu:
     inherits_from: cpu
 
