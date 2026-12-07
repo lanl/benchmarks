@@ -132,62 +132,6 @@ cpu:
         nodes: "1"
         #nodes: "all"
 
-_gpu:
-    inherits_from: _base
-
-    not_if:
-        "{{gpu_partition}}": ""
-
-    permute_on+:
-        - gpu_mathlibs
-
-    variables:
-        gpu_partition?: ""
-        gpu_mathlibs?:
-            - { name: "", blas_root: "", module: "", version: "" }
-        blas_name: "{{gpu_mathlibs.name}}"
-        blas_root: "{{gpu_mathlibs.blas_root}}"
-        blas_module: "{{gpu_mathlibs.module}}"
-        blas_version: "{{gpu_mathlibs.version}}"
-        matrix_size: "{{base_matrix_size * 10}}"
-        nthreads: 16
-
-    schedule:
-        nodes: "all"
-        partition: "{{gpu_partition}}"
-
-    build:
-        on_nodes: true
-
-gpu_nvidia:
-    inherits_from: _gpu
-
-    not_if:
-        "{{gpu_partition}}": ""
-
-    only_if:
-        "{{compilers}}": "PrgEnv-nvidia" 
-
-    variables:
-        # TODO: Pavilion isn't properly applying this override. Fix it.
-        gpu_mathlibs:
-            - { name: "", blas_root: "", module: "", version: "" }
-        blas_name: nvhpc
-        title_string: ""
-
-size_scan_cpu:
-    inherits_from: cpu
-
-    variables:
-        nthreads: [56, 112]
-        base_matrix_size: [2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000]
-
-short_ssc:
-    inherits_from: size_scan_cpu
-
-    variables:
-        base_matrix_size: [2000, 3000, 4000, 6000, 8000]
-
 _debug:
     inherits_from: cpu
 
