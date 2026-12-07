@@ -12,3 +12,4 @@ venadito:
         matrix_size: 8192 # Chosen to be many times the LLC size
         repetitions: 200
         cores: 144
+        minimum_tflops: 2.2

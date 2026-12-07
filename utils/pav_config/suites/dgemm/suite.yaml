@@ -57,3 +57,4 @@ performance:
 
     result_evaluate:
         tflops: 'gflops / 1000.0'
+        result: 'tflops >= {{minimum_tflops}}'
