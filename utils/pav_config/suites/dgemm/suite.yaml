@@ -22,30 +22,32 @@ performance:
     schedule:
         nodes: 1
         tasks_per_node: 1
-        share_allocation: false
+        slurm:
+          srun_extra:
+              - "--cpus-per-task={{cores}}"
+              - "--hint=nomultithread"
 
     build:
-        env:
-            BLAS_MODULE: "{{blas_stack.blas_module}}/{{blas_stack.blas_version}}"
-
         modules:
             - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
 
         cmds:
             - "mkdir build"
             - "pushd build"
-            - "cmake -DBLAS_NAME={{blas_stack.blas_name}} -DBLAS_ROOT={{blas_stack.blas_root}} ../src/src"
+            - "cmake -DBLAS_NAME={{blas_stack.blas_name}} -DBLAS_ROOT={{blas_stack.blas_root}} -DBLAS_INCLUDE_DIR={{blas_stack.blas_include_dir}} -DBLAS_LIB_DIR={{blas_stack.blas_lib_dir}} ../src/src"
             - "make -j 8"
 
     run:
         env:
-            BLAS_MODULE: "{{blas_stack.blas_module}}/{{blas_stack.blas_version}}"
+            OMP_NUM_THREADS: "{{cores}}"
+            OMP_PLACES: "cores"
+            OMP_PROC_BIND: "close"
 
         modules:
             - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
 
         cmds:
-            - "./build/dgemm"
+            - "{{sched.test_cmd}} ./build/dgemm {{matrix_size}} {{repetitions}}"
 
     result_parse:
         regex:
