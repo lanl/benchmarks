@@ -46,3 +46,12 @@ performance:
 
         cmds:
             - "./build/dgemm"
+
+    result_parse:
+        regex:
+            gflops:
+                regex: 'GFLOP/s rate:\s*([0-9.eE+-]+)\s+GF/s'
+                action: store
+
+    result_evaluate:
+        tflops: 'gflops / 1000.0'
