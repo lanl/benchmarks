@@ -28,7 +28,7 @@ performance:
         env:
             BLAS_MODULE: "{{blas_stack.blas_module}}/{{blas_stack.blas_version}}"
 
-        modules+:
+        modules:
             - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
 
         cmds:
@@ -41,7 +41,7 @@ performance:
         env:
             BLAS_MODULE: "{{blas_stack.blas_module}}/{{blas_stack.blas_version}}"
 
-        modules+:
+        modules:
             - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
 
         cmds:

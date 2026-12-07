@@ -5,8 +5,8 @@ venadito:
             - {blas_name: "openblas", blas_module: "", blas_version: "", blas_root: "/usr", "compiler_name": "gcc", "compiler_version": "15.2.0"}
         threads: 144
     build:
-        modules:
-            - "futurepe"
+        preamble:
+            - "module load futurepe"
     run:
-        modules:
-            - "futurepe"
+        preamble:
+            - "module load futurepe"
