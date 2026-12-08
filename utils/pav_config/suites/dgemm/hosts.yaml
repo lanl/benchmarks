@@ -1,10 +1,4 @@
 venadito:
-    build:
-        preamble:
-            - "module load futurepe"
-    run:
-        preamble:
-            - "module load futurepe"
     variables:
         blas_stack:
             - {blas_name: "cblas", blas_module: "", blas_version: "", blas_root: "/usr", blas_include_dir: "/usr/include/openblas", blas_lib_dir: "/usr/lib64", compiler_name: "hpcx", compiler_version: "2.52"}

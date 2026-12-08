@@ -1,5 +1,13 @@
 scheduler: slurm
 
+build:
+    preamble:
+        - "module load futurepe"
+
+run:
+    preamble:
+        - "module load futurepe"
+
 schedule:
     qos: 'standard'
     partition: standard
