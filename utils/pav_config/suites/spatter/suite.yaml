@@ -11,3 +11,8 @@ cpu:
       - "cmake -DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1 -B build_omp_mpi_gnu -S src/spatter"
       - "cd build_omp_mpi_gnu"
       - "make -j 8"
+
+  run:
+    cmds:
+      - "{{sched.test_cmd}} ./build_omp_mpi_gnu/spatter -pFILE=src/datafiles/xrage/asteroid/spatter1.json -q3"
+      - "{{sched.test_cmd}} ./build_omp_mpi_gnu/spatter -pFILE=src/datafiles/flag/static_2d/001.json -q3"
