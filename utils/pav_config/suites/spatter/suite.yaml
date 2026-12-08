@@ -30,4 +30,4 @@ cpu:
 
   run:
     cmds:
-      - "{{sched.test_cmd}} ./build_omp_mpi_gnu/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
+      - "{{sched.test_cmd}} ./build/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
