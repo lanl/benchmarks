@@ -13,9 +13,10 @@ _base:
       - "python3 src/scripts/split.py"
       - "mv spatter.json {{pattern_dir}}/spatter.json"
       - ""
-      - "for i in {1..9};
+      - "for i in {1..9};"
       - "    do mv spatter${i}.json {{pattern_dir}}/spatter${i}.json;"
       - "done"
+      - ""
 
 cpu:
   inherits_from: _base
