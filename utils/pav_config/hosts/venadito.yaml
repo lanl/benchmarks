@@ -11,5 +11,15 @@ run:
         - "module load futurepe"
 
 schedule:
-    qos: 'standard'
-    partition: standard
+  qos: standard
+  partition: standard
+
+module_wrappers:
+  cmake:
+    modules:
+      - cpe
+      - cmake
+  gcc:
+    modules:
+      - cpe
+      - PrgEnv-gnu
