@@ -1,6 +1,5 @@
 _base:
   variables:
-    cmake_flags: "-DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1"
     pattern: [5, 9]
     xrage_dir: "src/datafiles/xrage"
     pattern_dir: "{{xrage_dir}}/asteroid"
@@ -31,15 +30,19 @@ cpu:
   inherits_from: _base
 
   variables:
-    cmake_flags: "-DBACKEND=cuda -DCOMPILER=nvcc -DCUDA_ARCH={{gpu_cc}}"
+    cmake_flags: "-DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1"
 
   build:
     modules: "{{cpu_modules}}"
+
   run:
     modules: "{{cpu_modules}}"
 
 gpu:
   inherits_from: _base
+
+  variables:
+    cmake_flags: "-DBACKEND=cuda -DCOMPILER=nvcc -DCUDA_ARCH={{gpu_cc}}"
 
   build:
     modules: "{{gpu_modules}}"
@@ -48,4 +51,4 @@ gpu:
     modules: "{{gpu_modules}}"
   
   schedule:
-    partitition: "{{gpu_partition}}"
+    partition: "{{gpu_partition}}"
