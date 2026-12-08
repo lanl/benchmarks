@@ -1,0 +1,6 @@
+venadito:
+  build:
+    modules:
+      - cmake
+      - gcc
+      - cray-mpich
