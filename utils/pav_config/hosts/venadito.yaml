@@ -1,3 +1,6 @@
+gpu_partition: gpu
+gpu_cc: 90
+
 scheduler: slurm
 
 build:

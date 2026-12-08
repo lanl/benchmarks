@@ -1,5 +1,6 @@
 _base:
   variables:
+    cmake_flags: "-DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1"
     pattern: [5, 9]
     xrage_dir: "src/datafiles/xrage"
     pattern_dir: "{{xrage_dir}}/asteroid"
@@ -17,17 +18,34 @@ _base:
       - "    do mv spatter${i}.json {{pattern_dir}}/spatter${i}.json;"
       - "done"
       - ""
+      - "cmake {{cmake_flags}} -B build -S src/spatter"
+      - "cd build"
+      - "make -j 8"
+  
+  run:
+    purge_modules: true
+    cmds:
+      - "{{sched.test_cmd}} ./build/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
 
 cpu:
   inherits_from: _base
 
-  build:
-    purge_modules: true
-    cmds+:
-      - "cmake -DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1 -B build -S src/spatter"
-      - "cd build"
-      - "make -j 8"
+  variables:
+    cmake_flags: "-DBACKEND=cuda -DCOMPILER=nvcc -DCUDA_ARCH={{gpu_cc}}"
 
+  build:
+    modules: "{{cpu_modules}}"
   run:
-    cmds:
-      - "{{sched.test_cmd}} ./build/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
+    modules: "{{cpu_modules}}"
+
+gpu:
+  inherits_from: _base
+
+  build:
+    modules: "{{gpu_modules}}"
+  
+  run:
+    modules: "{{gpu_modules}}"
+  
+  schedule:
+    partitition: "{{gpu_partition}}"
