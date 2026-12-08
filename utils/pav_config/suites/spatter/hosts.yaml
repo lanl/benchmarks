@@ -4,3 +4,4 @@ venadito:
       - cmake
       - gcc
       - cray-mpich
+      - python

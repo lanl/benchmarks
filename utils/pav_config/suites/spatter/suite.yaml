@@ -1,18 +1,32 @@
-cpu:
+_base:
+  variables:
+    pattern: [5, 9]
+    xrage_dir: "src/datafiles/xrage"
+    pattern_dir: "{{xrage_dir}}/asteroid"
+  
+  permute_on: pattern
+
   build:
     purge_modules: true
     cmds:
-      - 'find src/datafiles/flag -iname "*.tar.gz" -exec tar -xvzf {} \;'
-      - "mv 001.fp.json 001.json 001.nonfp.json src/datafiles/flag/static_2d/"
-      - 'find src/datafiles/xrage -iname "*.tar.gz" -exec tar -xvzf {} \;'
+      - 'find {{xrage_dir}} -iname "*.tar.gz" -exec tar -xvzf {} \;'
       - "python3 src/scripts/split.py"
-      - "mv spatter.json src/datafiles/xrage/asteroid/spatter.json"
-      - "for i in {1..9}; do mv spatter${i}.json src/datafiles/xrage/asteroid/spatter${i}.json; done"
-      - "cmake -DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1 -B build_omp_mpi_gnu -S src/spatter"
-      - "cd build_omp_mpi_gnu"
+      - "mv spatter.json {{pattern_dir}}/spatter.json"
+      - ""
+      - "for i in {1..9};
+      - "    do mv spatter${i}.json {{pattern_dir}}/spatter${i}.json;"
+      - "done"
+
+cpu:
+  inherits_from: _base
+
+  build:
+    purge_modules: true
+    cmds+:
+      - "cmake -DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1 -B build -S src/spatter"
+      - "cd build"
       - "make -j 8"
 
   run:
     cmds:
-      - "{{sched.test_cmd}} ./build_omp_mpi_gnu/spatter -pFILE=src/datafiles/xrage/asteroid/spatter1.json -q3"
-      - "{{sched.test_cmd}} ./build_omp_mpi_gnu/spatter -pFILE=src/datafiles/flag/static_2d/001.json -q3"
+      - "{{sched.test_cmd}} ./build_omp_mpi_gnu/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
