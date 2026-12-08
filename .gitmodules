@@ -11,8 +11,8 @@
 [submodule "sparta"]
 	path = sparta
 	url = git@github.com:sparta/sparta.git
-[submodule "utils/pavilion"]
-	path = utils/pavilion
+[submodule "pav/pav_src"]
+	path = pav/pav_src
 	url = git@github.com:hpc/pavilion2.git
 [submodule "miniem_build/spack"]
 	path = miniem_build/spack
