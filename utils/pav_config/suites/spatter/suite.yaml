@@ -1,0 +1,7 @@
+cpu:
+  build:
+    purge_modules: true
+    cmds:
+      - "cmake -DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1 -B build_omp_mpi_gnu -S src/spatter"
+      - "cd build_omp_mpi_gnu"
+      - "make -j 8"

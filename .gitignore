@@ -17,6 +17,7 @@ __pycache__/
 *.bak
 *.pdfg
 working_dir/
+.chunkhound/
 
 doc/sphinx/08_sparta/slurm-*.out
 doc/sphinx/08_sparta/run-[0-9]*[0-9]
