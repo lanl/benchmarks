@@ -1,7 +1,13 @@
 venadito:
-  build:
-    modules:
+  variables:
+    cpu_modules:
       - cmake
       - gcc
       - cray-mpich
       - python
+    gpu_modules:
+      - cmake
+      - gcc
+      - cray-mpich
+      - python
+      - cudatoolkit
