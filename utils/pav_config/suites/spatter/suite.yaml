@@ -27,6 +27,12 @@ _base:
     cmds:
       - "{{sched.test_cmd}} ./build/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
 
+  result_parse:
+    regex:
+      bandwidth:
+        regex: 'H\.Mean\s+H\.StdErr\s*\n([0-9.eE+-]+)\s+[0-9.eE+-]+\s*$'
+        action: store
+
 cpu:
   inherits_from: _base
 
