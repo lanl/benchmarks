@@ -1,10 +1,6 @@
 #!/bin/bash
 
 # Sets up the shell for running the benchmarks under Pavilion.
-# Modeled on the output of `pav make-activate`, with paths relative to this
-# file so the repo can be moved.
-#
-# Usage: source utils/pav_activate.sh
 
 umask 002
 
@@ -16,9 +12,6 @@ _dir=$(dirname "$(readlink -f "${_src}")")
 PAVBIN="${_dir}/pavilion/bin"
 
 # Make sure Pavilion (utils/pavilion) is pulled down and at the recorded commit.
-# This is a no-op if it's already up to date. Benchmark source submodules are
-# intentionally NOT fetched here, since some are very large. Fetch the ones you
-# need by hand, e.g.: git submodule update --init branson
 git -C "${_dir}" submodule update --init --recursive pavilion ||
     echo "WARNING: failed to update utils/pavilion" >&2
 
