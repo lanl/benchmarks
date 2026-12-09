@@ -1,4 +1,14 @@
 _base:
+  maintainer:
+    name: Hank Wikle
+    email: hwikle@lanl.gov
+
+  summary: Measure memory bandwidth using xRAGE asteroid access patterns
+
+  doc: |
+    This test builds Spatter and runs xRAGE asteroid access patterns on CPU and GPU backends.
+    It reports the per-configuration memory bandwidth in GB/s.
+
   variables:
     pattern: [5, 9]
     xrage_dir: "src/datafiles/xrage"
