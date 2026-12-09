@@ -1,8 +1,7 @@
 *=======================================================================
 * Program: STREAM
 * Programmer: John D. McCalpin
-* RCS Revision: $Id: stream.f,v 5.6 2005/10/04 00:20:48 mccalpin Exp
-* mccalpin $
+* RCS Revision: $Id: stream.f,v 5.6 2005/10/04 00:20:48 mccalpin Exp mccalpin $
 *-----------------------------------------------------------------------
 * Copyright 1991-2003: John D. McCalpin
 *-----------------------------------------------------------------------
@@ -95,7 +94,7 @@
 *     IMPLICIT NONE
 C     .. Parameters ..
       INTEGER n,offset,ndim,ntimes
-      PARAMETER (n=2000000,offset=0,ndim=n+offset,ntimes=10)
+      PARAMETER (n=20000000,offset=0,ndim=n+offset,ntimes=10)
 C     ..
 C     .. Local Scalars ..
       DOUBLE PRECISION scalar,t
@@ -234,7 +233,7 @@ C     ..
       WRITE (*,FMT=9040)
       DO 100 j = 1,4
           avgtime(j) = avgtime(j)/dble(ntimes-1)
-          WRITE (*,FMT=9050) label(j),n*bytes(j)*nbpw/mintime(j)/1.0D6,
+          WRITE (*,FMT=9050) label(j),n/1.0D6*bytes(j)*nbpw/mintime(j),
      $      avgtime(j),mintime(j),maxtime(j)
   100 CONTINUE
       PRINT *,'----------------------------------------------------'
@@ -247,7 +246,7 @@ C     ..
  9030 FORMAT (1x,a,i3,a,a)
  9040 FORMAT ('Function',5x,'Rate (MB/s)  Avg time   Min time  Max time'
      $       )
- 9050 FORMAT (a,4 (f10.4,2x))
+ 9050 FORMAT (a,f10.1,2x,3(f10.6,2x))
       END
 
 *-------------------------------------
@@ -460,5 +459,4 @@ C     to confuse aggressive optimizers.
       ENDIF
 
       END
-
 
