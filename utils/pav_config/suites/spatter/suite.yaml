@@ -33,6 +33,9 @@ _base:
         regex: 'H\.Mean\s+H\.StdErr\s*\n([0-9.eE+-]+)\s+[0-9.eE+-]+\s*$'
         action: store
 
+  result_evaluate:
+    bandwidth_gb_s: 'bandwidth / 1000.0'
+
 cpu:
   inherits_from: _base
 
