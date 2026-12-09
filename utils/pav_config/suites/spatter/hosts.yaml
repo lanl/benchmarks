@@ -1,13 +1,16 @@
 venadito:
   variables:
+    cpu_preamble:
+      - "module reset"
+      - "module load futurepe"
     cpu_modules:
       - cmake
       - gcc
-      - cray-mpich
       - python
     gpu_modules:
+      - cpe
       - cmake
+      - PrgEnv-gnu
       - gcc
-      - cray-mpich
       - python
       - cudatoolkit

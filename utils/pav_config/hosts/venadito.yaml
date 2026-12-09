@@ -4,26 +4,6 @@ variables:
 
 scheduler: slurm
 
-build:
-    preamble:
-        - "module reset"
-        - "module load futurepe"
-
-run:
-    preamble:
-        - "module reset"
-        - "module load futurepe"
-
 schedule:
   qos: standard
   partition: standard
-
-module_wrappers:
-  cmake:
-    modules:
-      - cpe
-      - cmake
-  gcc:
-    modules:
-      - cpe
-      - PrgEnv-gnu

@@ -7,6 +7,7 @@ _base:
   permute_on: pattern
 
   build:
+    timeout: 300
     purge_modules: true
     cmds:
       - 'find {{xrage_dir}} -iname "*.tar.gz" -exec tar -xvzf {} \;'
@@ -30,13 +31,15 @@ cpu:
   inherits_from: _base
 
   variables:
-    cmake_flags: "-DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=1"
+    cmake_flags: "-DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=0"
 
   build:
-    modules: "{{cpu_modules}}"
+    preamble: "{{cpu_preamble.*}}"
+    modules: "{{cpu_modules.*}}"
 
   run:
-    modules: "{{cpu_modules}}"
+    preamble: "{{cpu_preamble.*}}"
+    modules: "{{cpu_modules.*}}"
 
 gpu:
   inherits_from: _base
@@ -45,10 +48,10 @@ gpu:
     cmake_flags: "-DBACKEND=cuda -DCOMPILER=nvcc -DCUDA_ARCH={{gpu_cc}}"
 
   build:
-    modules: "{{gpu_modules}}"
+    modules: "{{gpu_modules.*}}"
   
   run:
-    modules: "{{gpu_modules}}"
+    modules: "{{gpu_modules.*}}"
   
   schedule:
     partition: "{{gpu_partition}}"
