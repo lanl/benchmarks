@@ -1,0 +1,76 @@
+_base:
+  maintainer:
+    name: Hank Wikle
+    email: hwikle@lanl.gov
+
+  summary: Measure memory bandwidth using xRAGE asteroid access patterns
+
+  doc: |
+    This test builds Spatter and runs xRAGE asteroid access patterns on CPU and GPU backends.
+    It reports the per-configuration memory bandwidth in GB/s.
+
+  variables:
+    pattern: [5, 9]
+    xrage_dir: "src/datafiles/xrage"
+    pattern_dir: "{{xrage_dir}}/asteroid"
+  
+  permute_on: pattern
+
+  build:
+    timeout: 300
+    purge_modules: true
+    cmds:
+      - 'find {{xrage_dir}} -iname "*.tar.gz" -exec tar -xvzf {} \;'
+      - "python3 src/scripts/split.py"
+      - "mv spatter.json {{pattern_dir}}/spatter.json"
+      - ""
+      - "for i in {1..9};"
+      - "    do mv spatter${i}.json {{pattern_dir}}/spatter${i}.json;"
+      - "done"
+      - ""
+      - "cmake {{cmake_flags}} -B build -S src/spatter"
+      - "cd build"
+      - "make -j 8"
+  
+  run:
+    purge_modules: true
+    cmds:
+      - "{{sched.test_cmd}} ./build/spatter -pFILE={{pattern_dir}}/spatter{{pattern}}.json -q3"
+
+  result_parse:
+    regex:
+      bandwidth:
+        regex: '^\d+\s+\d+\s+\S+\s+([0-9.eE+-]+)\s*$'
+        action: store
+
+  result_evaluate:
+    bandwidth_gb_s: 'bandwidth / 1000.0'
+
+cpu:
+  inherits_from: _base
+
+  variables:
+    cmake_flags: "-DBACKEND=openmp -DCOMPILER=gnu -DUSE_MPI=0"
+
+  build:
+    preamble: "{{cpu_preamble.*}}"
+    modules: "{{cpu_modules.*}}"
+
+  run:
+    preamble: "{{cpu_preamble.*}}"
+    modules: "{{cpu_modules.*}}"
+
+gpu:
+  inherits_from: _base
+
+  variables:
+    cmake_flags: "-DBACKEND=cuda -DCOMPILER=nvcc -DCUDA_ARCH={{gpu_cc}}"
+
+  build:
+    modules: "{{gpu_modules.*}}"
+  
+  run:
+    modules: "{{gpu_modules.*}}"
+  
+  schedule:
+    partition: "{{gpu_partition}}"

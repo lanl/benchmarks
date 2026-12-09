@@ -21,7 +21,7 @@
 	path = kokkos-tools
 	url = git@github.com:kokkos/kokkos-tools.git
 [submodule "microbenchmarks/spatter"]
-	path = microbenchmarks/spatter
+	path = utils/pav_config/suites/spatter/src
 	url = git@github.com:lanl/spatter.git
 [submodule "parthenon-gpu"]
 	path = parthenon-gpu
