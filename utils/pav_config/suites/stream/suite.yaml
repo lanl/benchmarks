@@ -54,7 +54,7 @@ cpu:
         # own job step (see run.cmds). Override on the command line, e.g.
         #   pav run stream.cpu -c schedule.nodes=3
         #   pav run stream.cpu -c schedule.nodes=100%
-        nodes: 3
+        nodes: 1
         tasks_per_node: 1
 
     build:
