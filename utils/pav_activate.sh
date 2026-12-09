@@ -1,49 +1,52 @@
 #!/bin/bash
+
+# Sets up the shell for running the benchmarks under Pavilion.
+
 umask 002
 
-_dir=$(readlink -f "$(dirname "${BASH_SOURCE[0]}")")
-realpath() {
-    tpth=${1:-$(pwd)}
-	echo $(/usr/bin/realpath $tpth)
-}
+# Resolve this file (following symlinks), falling back to $0 for non-bash shells.
+_src="${BASH_SOURCE[0]:-$0}"
+_dir=$(dirname "$(readlink -f "${_src}")")
 
-if [[ -f ${BASH_SOURCE[0]} ]]; then
-	thisfile=${BASH_SOURCE[0]}
-elif [[ -f $0 ]]; then
-	thisfile=$0
-else
-	echo "THE SCRIPT YOU SOURCED CAN'T FIND ITSELF.  CONSULT YOUR HIGHER POWER."
-	exit 1
+# Set PAVBIN to the directory with the pavilion binaries in this repo.
+PAVBIN="${_dir}/pavilion/bin"
+
+# Make sure Pavilion (utils/pavilion) is pulled down and at the recorded commit.
+git -C "${_dir}" submodule update --init --recursive pavilion ||
+    echo "WARNING: failed to update utils/pavilion" >&2
+
+# Error out if PAVBIN doesn't exist.
+if [[ ! -x "${PAVBIN}/pav" ]]; then
+    echo "ERROR: PAVBIN NOT SET: ${PAVBIN}/pav does not exist." >&2
+    echo "       Try: git submodule update --init --recursive utils/pavilion" >&2
+    unset _src _dir PAVBIN
+    # shellcheck disable=SC2317
+    return 1 2>/dev/null || exit 1
 fi
+export PAVBIN
 
-export BMARK_UTIL="$(dirname $(realpath $thisfile))"
-export BMARK_TOP="$(dirname $BMARK_UTIL)"
+export BMARK_UTIL="${_dir}"
+BMARK_TOP="$(dirname "${BMARK_UTIL}")"
+export BMARK_TOP
 
-# Set PAV_CONFIG_DIR to the directory with this file.
-# Set PAVBIN to the direcotry with the pavilion binaries in this repo.
-export PAV_CONFIG_DIR="${BMARK_UTIL}/pav_config"
-PAVBIN="${BMARK_UTIL}/pavilion/bin"
-
-echo "BENCHMARK PAVILION ACTIVATION PATHS:"
-echo "  THISPATH:    $(realpath $PWD)"
-echo "  PAVCPATH:    $(realpath $PAV_CONFIG_DIR)"
-echo "  PAVBIN:      $(realpath $PAVBIN)"
-echo "  BASH_SOURCE: ${BASH_SOURCE[0]}"
-echo "  0:           ${0}"
+# Set PAV_CONFIG_DIR to the pavilion config directory in this repo.
+export PAV_CONFIG_DIR="${_dir}/pav_config"
 
 # Only prepend PAVBIN to path if it hasn't already been done.
-# Error out if PAVBIN doesn't exist.
-if [[ -d $PAVBIN ]]; then
-	export PAVBIN
-	if [[ ! ("${PATH}" =~ "${PAVBIN}") ]]; then
-		export PATH="${PAVBIN}:${PATH}"
-	fi
-else
-	echo "ERROR: PAVBIN NOT SET: ${PAVBIN} is not a directory."
-    echo "       PERHAPS git submodule --init --recursive hasn't been run."
+if [[ ":${PATH}:" != *":${PAVBIN}:"* ]]; then
+    export PATH="${PAVBIN}:${PATH}"
 fi
 
-echo "  -----------------------  "
+# Source the script for the `pav cd` command.
+if [[ -f "${_dir}/pavilion/lib/pavilion/commands/cd.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "${_dir}/pavilion/lib/pavilion/commands/cd.sh"
+fi
+
 echo "Success:"
-echo "  PAVBIN         -- ${PAVBIN}"
-echo "  PAV_CONFIG_DIR -- ${PAV_CONFIG_DIR}"
+echo "  PAVBIN            -- ${PAVBIN}"
+echo "  PAV_CONFIG_DIR    -- ${PAV_CONFIG_DIR}"
+echo "  PAV COMMIT        -- $(git -C "${_dir}/pavilion" rev-parse HEAD 2>/dev/null || echo unknown)"
+echo "  BENCHMARKS COMMIT -- $(git -C "${_dir}" rev-parse HEAD 2>/dev/null || echo unknown)"
+
+unset _src _dir
