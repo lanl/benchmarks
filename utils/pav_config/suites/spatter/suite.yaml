@@ -30,7 +30,7 @@ _base:
   result_parse:
     regex:
       bandwidth:
-        regex: 'H\.Mean\s+H\.StdErr\s*\n([0-9.eE+-]+)\s+[0-9.eE+-]+\s*$'
+        regex: '^\d+\s+\d+\s+\S+\s+([0-9.eE+-]+)\s*$'
         action: store
 
   result_evaluate:
