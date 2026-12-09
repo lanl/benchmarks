@@ -15,11 +15,12 @@ _dir=$(dirname "$(readlink -f "${_src}")")
 # Set PAVBIN to the directory with the pavilion binaries in this repo.
 PAVBIN="${_dir}/pavilion/bin"
 
-# Pull down Pavilion (utils/pavilion) only if it isn't already present, so we
-# don't need network access or clobber a local checkout on every activation.
-if [[ ! -x "${PAVBIN}/pav" ]]; then
-    "${_dir}/update_submodules.sh"
-fi
+# Make sure Pavilion (utils/pavilion) is pulled down and at the recorded commit.
+# This is a no-op if it's already up to date. Benchmark source submodules are
+# intentionally NOT fetched here, since some are very large. Fetch the ones you
+# need by hand, e.g.: git submodule update --init branson
+git -C "${_dir}" submodule update --init --recursive pavilion ||
+    echo "WARNING: failed to update utils/pavilion" >&2
 
 # Error out if PAVBIN doesn't exist.
 if [[ ! -x "${PAVBIN}/pav" ]]; then
@@ -44,8 +45,10 @@ if [[ ":${PATH}:" != *":${PAVBIN}:"* ]]; then
 fi
 
 # Source the script for the `pav cd` command.
-# shellcheck disable=SC1091
-source "${_dir}/pavilion/lib/pavilion/commands/cd.sh"
+if [[ -f "${_dir}/pavilion/lib/pavilion/commands/cd.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "${_dir}/pavilion/lib/pavilion/commands/cd.sh"
+fi
 
 echo "Success:"
 echo "  PAVBIN            -- ${PAVBIN}"
