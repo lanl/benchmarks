@@ -1,7 +1,52 @@
-cpu:
+_base:
     maintainer:
         name: Chris DeJager
         email: dejager@lanl.gov
+
+    result_parse:
+        # Each process writes its own *.stream.out (CPU: <node>.stream.out,
+        # GPU: <node>_gpu<N>.stream.out). Values are stored per file under
+        # per_file.<name>.<key> in the results.
+        regex:
+            validated:
+                regex: 'Solution Validates:'
+                action: store_true
+                # True only if every node's output validated.
+                files: '*.stream.out'
+                per_file: all
+            units:
+                regex: '^Function +Best Rate (.B/s)'
+                action: store
+                files: '*.stream.out'
+                per_file: name
+            copy:
+                regex: '^Copy: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+            scale:
+                regex: '^Scale: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+            add:
+                regex: '^Add: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+            triad:
+                regex: '^Triad: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+
+cpu:
+    inherits_from: _base
+
     summary: Runs the STREAM memory bandwidth benchmark once per node (CPU, OpenMP)
     subtitle: "{{compiler.name}}/{{compiler.version}}, OMP_NUM_THREADS={{cores}}"
 
@@ -58,6 +103,7 @@ cpu:
         tasks_per_node: 1
 
     build:
+        preamble: "{{cpu_preamble.*}}"
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
 
@@ -66,6 +112,7 @@ cpu:
             - "[ -x stream_c.exe ] || exit 1"
 
     run:
+        preamble: "{{cpu_preamble.*}}"
         env:
             OMP_NUM_THREADS: "{{cores}}"
             OMP_PLACES: "cores"
@@ -95,48 +142,107 @@ cpu:
                 const: "{{cores}}"
             stream_array_size:
                 const: "{{stream_array_size}}"
-        # Each node writes <node>.stream.out. Values are stored per node
-        # under per_file.<node>.<key> in the results.
-        regex:
-            validated:
-                regex: 'Solution Validates:'
-                action: store_true
-                # True only if every node's output validated.
-                files: '*.stream.out'
-                per_file: all
-            units:
-                regex: '^Function +Best Rate (.B/s)'
-                action: store
-                files: '*.stream.out'
-                per_file: name
-            copy:
-                regex: '^Copy: *([0-9.]+) '
-                action: store
-                match_select: last
-                files: '*.stream.out'
-                per_file: name
-            scale:
-                regex: '^Scale: *([0-9.]+) '
-                action: store
-                match_select: last
-                files: '*.stream.out'
-                per_file: name
-            add:
-                regex: '^Add: *([0-9.]+) '
-                action: store
-                match_select: last
-                files: '*.stream.out'
-                per_file: name
-            triad:
-                regex: '^Triad: *([0-9.]+) '
-                action: store
-                match_select: last
-                files: '*.stream.out'
-                per_file: name
-
     result_evaluate:
         triad_gbs_min: 'min(per_file.*.triad) / 1000.0'
         triad_gbs_avg: 'avg(per_file.*.triad) / 1000.0'
         triad_gbs_max: 'max(per_file.*.triad) / 1000.0'
         nodes_reporting: 'len(per_file)'
         result: 'validated and nodes_reporting == {{sched.test_nodes}} and triad_gbs_min >= {{minimum_triad_gbs}}'
+
+gpu:
+    inherits_from: _base
+
+    summary: Runs the STREAM memory bandwidth benchmark on every GPU of each node (CUDA)
+    subtitle: "{{gpus_per_node}} GPU(s)/node, array={{gpu_stream_array_size}}"
+
+    doc: |
+        STREAM measures sustainable memory bandwidth (Copy, Scale, Add, Triad)
+        of GPU device memory using src/stream.cu: a double precision CUDA port of
+        McCalpin's stream.c with the same output format, array-size macro
+        (STREAM_ARRAY_SIZE) and validation ('Solution Validates:').
+
+        One process runs per GPU, all GPUs of a node at the same time, each as
+        its own Slurm job step with --gpus-per-task=1. Results are kept per GPU
+        under per_file.<node>_gpu<N>. triad_gbs_min/avg/max summarize them.
+
+        Array size: three arrays of STREAM_ARRAY_SIZE doubles are allocated on
+        each GPU, so STREAM_ARRAY_SIZE = 0.6 * gpu_memory_bytes / 3 / 8 uses
+        about 60% of device memory (the same rule as the CPU test). Set it per
+        host as gpu_stream_array_size in hosts.yaml. For example, a GH200 with
+        97871 MiB -> N = 2.565e9 (about 57 GiB total).
+
+        Pass/fail: every GPU's output must contain 'Solution Validates:', one
+        result must come back from every GPU on every allocated node, and the
+        slowest GPU's Triad (triad_gbs_min) must be at least minimum_gpu_triad_gbs.
+
+        Modules, GPU count and array size come from the host file
+        (gpu_modules, gpus_per_node, cpus_per_gpu, gpu_stream_array_size).
+        Loading futurepe replaces the whole module environment and hides the
+        CUDA modules, so the gpu test must not load it.
+
+    variables:
+        gpu_stream_array_size?: 100000000
+        ntimes?: 10
+        gpus_per_node?: 1
+        cpus_per_gpu?: 1
+        gpu_cc?: 90
+        nvcc_flags?: "-O3"
+        # Set per host once a baseline exists. 0 disables the check.
+        minimum_gpu_triad_gbs?: 0
+        # Job steps are launched this many at a time, then we pause, so that
+        # launching on a large allocation doesn't swamp slurmctld.
+        step_stagger?: 20
+        wait_time?: 1
+        srun_opts?: "--exact --gpus-per-task=1 --cpus-per-task={{cpus_per_gpu}}"
+
+    schedule:
+        # One Slurm job covers all nodes and all of their GPUs; STREAM runs
+        # once per GPU as its own job step (see run.cmds).
+        partition: "{{gpu_partition}}"
+        nodes: 1
+        tasks_per_node: "{{gpus_per_node}}"
+        slurm:
+            sbatch_extra:
+                - "--gpus-per-node={{gpus_per_node}}"
+
+    build:
+        purge_modules: true
+        modules: "{{gpu_modules.*}}"
+
+        cmds:
+            - "nvcc {{nvcc_flags}} -arch=sm_{{gpu_cc}} -DSTREAM_ARRAY_SIZE={{gpu_stream_array_size}} -DNTIMES={{ntimes}} src/stream.cu -o stream_cu.exe"
+            - "[ -x stream_cu.exe ] || exit 1"
+
+    run:
+        purge_modules: true
+        modules: "{{gpu_modules.*}}"
+
+        cmds:
+            - "echo GPUS_PER_NODE={{gpus_per_node}}"
+            - "echo STREAM_ARRAY_SIZE={{gpu_stream_array_size}}"
+            - "echo NTIMES={{ntimes}}"
+            - "count=0"
+            - "for node in $(scontrol show hostnames $SLURM_JOB_NODELIST)"
+            - "do"
+            - "  for gpu in $(seq 0 $(({{gpus_per_node}} - 1)))"
+            - "  do"
+            - "    srun -N1 -n1 -w $node {{srun_opts}} ./stream_cu.exe &> ${node}_gpu${gpu}.stream.out &"
+            - "    count=$((count + 1))"
+            - "    if [ $((count % {{step_stagger}})) -eq 0 ]; then sleep {{wait_time}}; fi"
+            - "  done"
+            - "done"
+            - "wait"
+
+    result_parse:
+        constant:
+            gpus_per_node:
+                const: "{{gpus_per_node}}"
+            stream_array_size:
+                const: "{{gpu_stream_array_size}}"
+
+    result_evaluate:
+        triad_gbs_min: 'min(per_file.*.triad) / 1000.0'
+        triad_gbs_avg: 'avg(per_file.*.triad) / 1000.0'
+        triad_gbs_max: 'max(per_file.*.triad) / 1000.0'
+        gpus_reporting: 'len(per_file)'
+        result: 'validated and gpus_reporting == {{sched.test_nodes}} * {{gpus_per_node}} and triad_gbs_min >= {{minimum_gpu_triad_gbs}}'

@@ -1,5 +1,10 @@
 venadito:
     variables:
+        # futurepe replaces the whole module environment, so it is loaded only
+        # by the CPU test (via cpu_preamble); the GPU test must not load it.
+        cpu_preamble:
+            - "module reset"
+            - "module load futurepe"
         compiler:
             - {name: "gcc", version: "15.2.0"}
         # 238 GiB node memory; 3 arrays * 8 bytes * 6.0e9 = 144 GB (~60% of memory)
@@ -9,3 +14,14 @@ venadito:
         # 10 runs (s5-s14): triad min 857.0 / median 868.8 / max 899.9 GB/s, std dev 13.3.
         # Threshold set at 837 (about 5% below the first run, 881.1).
         minimum_triad_gbs: 837
+
+        # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores)
+        gpus_per_node: 4
+        cpus_per_gpu: 72
+        # 97871 MiB per GPU; 3 arrays * 8 bytes * 2.565e9 = 61.6 GB (~60% of GPU memory)
+        gpu_stream_array_size: 2565000000
+        gpu_modules:
+            - cpe
+            - PrgEnv-gnu
+            - gcc
+            - cudatoolkit
