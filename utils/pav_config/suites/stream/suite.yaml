@@ -1,0 +1,142 @@
+cpu:
+    maintainer:
+        name: Chris DeJager
+        email: dejager@lanl.gov
+    summary: Runs the STREAM memory bandwidth benchmark once per node (CPU, OpenMP)
+    subtitle: "{{compiler.name}}/{{compiler.version}}, OMP_NUM_THREADS={{cores}}"
+
+    doc: |
+        STREAM measures sustainable memory bandwidth (Copy, Scale, Add, Triad)
+        using the stock McCalpin stream.c (src/stream.c) with OpenMP. One process
+        runs on each node, with one OpenMP thread per core. With schedule.nodes
+        greater than 1, Pavilion starts one job step per node inside a single
+        Slurm allocation, so results are kept per node.
+
+        Array size: STREAM_ARRAY_SIZE (the length of each of the three arrays)
+        must satisfy both of the following:
+          (a) each array is at least 4x the total last-level cache of the node
+          (b) the timing calibration is at least 20 clock ticks (large arrays
+              satisfy this easily)
+        For the ATS-5/Trinity/NERSC-8 runs, three arrays of N doubles should use
+        about 60% of the node's memory: N is about 0.6 * memory_bytes / 3 / 8.
+        The array size is set per host (stream_array_size in hosts.yaml).
+        For example, Venadito has 238 GiB of memory -> N = 6.0e9 (144 GB total).
+
+        Arrays larger than 2 GiB are static in stream.c, which needs
+        -mcmodel=large on aarch64 to link.
+
+        Pass/fail: every node's output must contain 'Solution Validates:', one
+        result must come back from every allocated node, and the slowest node's
+        Triad (triad_gbs_min) must be at least minimum_triad_gbs. Per-node rates
+        (MB/s) are under per_file.<node>; triad_gbs_min/avg/max summarize them.
+
+    permute_on: compiler
+
+    variables:
+        compiler?:
+            - {name: "gcc", version: "15.2.0"}
+        stream_array_size?: 100000000
+        ntimes?: 10
+        cores?: 1
+        arch_flags?: "-mcpu=native"
+        # Large static arrays need -mcmodel=large; set to "" if not needed.
+        model_flags?: "-mcmodel=large"
+        # Set per host once a baseline exists. 0 disables the check.
+        minimum_triad_gbs?: 0
+        # Job steps are launched this many at a time, then we pause, so that
+        # launching on a large allocation doesn't swamp slurmctld.
+        node_stagger?: 20
+        wait_time?: 1
+        srun_opts?: "--cpus-per-task={{cores}} --hint=nomultithread"
+
+    schedule:
+        # One Slurm job covers all nodes; STREAM runs once on each node as its
+        # own job step (see run.cmds). Override on the command line, e.g.
+        #   pav run stream.cpu -c schedule.nodes=3
+        #   pav run stream.cpu -c schedule.nodes=100%
+        nodes: 3
+        tasks_per_node: 1
+
+    build:
+        modules:
+            - "{{compiler.name}}/{{compiler.version}}"
+
+        cmds:
+            - "gcc -O3 -fopenmp -ffreestanding {{arch_flags}} {{model_flags}} -DSTREAM_ARRAY_SIZE={{stream_array_size}} -DNTIMES={{ntimes}} src/stream.c -o stream_c.exe"
+            - "[ -x stream_c.exe ] || exit 1"
+
+    run:
+        env:
+            OMP_NUM_THREADS: "{{cores}}"
+            OMP_PLACES: "cores"
+            OMP_PROC_BIND: "close"
+
+        modules:
+            - "{{compiler.name}}/{{compiler.version}}"
+
+        cmds:
+            - "echo OMP_NUM_THREADS=$OMP_NUM_THREADS"
+            - "echo STREAM_ARRAY_SIZE={{stream_array_size}}"
+            - "echo NTIMES={{ntimes}}"
+            - "count=0"
+            - "for node in $(scontrol show hostnames $SLURM_JOB_NODELIST)"
+            - "do"
+            - "  srun -N1 -n1 -w $node {{srun_opts}} ./stream_c.exe &> ${node}.stream.out &"
+            - "  count=$((count + 1))"
+            - "  if [ $((count % {{node_stagger}})) -eq 0 ]; then sleep {{wait_time}}; fi"
+            - "done"
+            - "wait"
+
+    result_parse:
+        constant:
+            compiler:
+                const: "{{compiler.name}}/{{compiler.version}}"
+            omp_num_threads:
+                const: "{{cores}}"
+            stream_array_size:
+                const: "{{stream_array_size}}"
+        # Each node writes <node>.stream.out. Values are stored per node
+        # under per_file.<node>.<key> in the results.
+        regex:
+            validated:
+                regex: 'Solution Validates:'
+                action: store_true
+                # True only if every node's output validated.
+                files: '*.stream.out'
+                per_file: all
+            units:
+                regex: '^Function +Best Rate (.B/s)'
+                action: store
+                files: '*.stream.out'
+                per_file: name
+            copy:
+                regex: '^Copy: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+            scale:
+                regex: '^Scale: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+            add:
+                regex: '^Add: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+            triad:
+                regex: '^Triad: *([0-9.]+) '
+                action: store
+                match_select: last
+                files: '*.stream.out'
+                per_file: name
+
+    result_evaluate:
+        triad_gbs_min: 'min(per_file.*.triad) / 1000.0'
+        triad_gbs_avg: 'avg(per_file.*.triad) / 1000.0'
+        triad_gbs_max: 'max(per_file.*.triad) / 1000.0'
+        nodes_reporting: 'len(per_file)'
+        result: 'validated and nodes_reporting == {{sched.test_nodes}} and triad_gbs_min >= {{minimum_triad_gbs}}'

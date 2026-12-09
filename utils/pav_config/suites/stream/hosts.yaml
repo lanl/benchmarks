@@ -1,0 +1,11 @@
+venadito:
+    variables:
+        compiler:
+            - {name: "gcc", version: "15.2.0"}
+        # 238 GiB node memory; 3 arrays * 8 bytes * 6.0e9 = 144 GB (~60% of memory)
+        stream_array_size: 6000000000
+        ntimes: 10
+        cores: 144
+        # 10 runs (s5-s14): triad min 857.0 / median 868.8 / max 899.9 GB/s, std dev 13.3.
+        # Threshold set at 837 (about 5% below the first run, 881.1).
+        minimum_triad_gbs: 837
