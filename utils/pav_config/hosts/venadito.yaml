@@ -1,15 +1,9 @@
+variables:
+  gpu_partition: gpu
+  gpu_cc: 90
+
 scheduler: slurm
 
-build:
-    preamble:
-        - "module reset"
-        - "module load futurepe"
-
-run:
-    preamble:
-        - "module reset"
-        - "module load futurepe"
-
 schedule:
-    qos: 'standard'
-    partition: standard
+  qos: standard
+  partition: standard
