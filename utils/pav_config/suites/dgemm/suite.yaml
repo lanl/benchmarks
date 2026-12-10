@@ -1,4 +1,4 @@
-performance:
+_base:
     maintainer:
         name: Hank Wikle
         email: hwikle@lanl.gov
@@ -14,21 +14,13 @@ performance:
 
     permute_on: blas_stack
 
-    variables:
-        blas_stack?:
-            - {blas_name: "openblas", blas_module: "", blas_version: "", blas_root: "/usr", "compiler_name": "gcc", "compiler_version": "12.3.0"}
-        title_string: "{{blas_stack.compiler_name}}-{{blas_stack.blas_name}}"
-
     schedule:
         nodes: 1
         tasks_per_node: 1
-        slurm:
-          srun_extra:
-              - "--cpus-per-task={{cores}}"
-              - "--hint=nomultithread"
 
     build:
         modules:
+            - cmake
             - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
 
         cmds:
@@ -38,11 +30,6 @@ performance:
             - "make -j 8"
 
     run:
-        env:
-            OMP_NUM_THREADS: "{{cores}}"
-            OMP_PLACES: "cores"
-            OMP_PROC_BIND: "close"
-
         modules:
             - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
 
@@ -58,3 +45,59 @@ performance:
     result_evaluate:
         tflops: 'gflops / 1000.0'
         result: 'tflops >= {{minimum_tflops}}'
+
+cpu:
+    inherits_from: _base
+
+    title_string: "cpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
+
+    variables:
+        blas_stack: "{{cpu.blas_stack.*}}"
+        matrix_size: "{{cpu.matrix_size}}"
+        repetitions: "{{cpu.repetitions}}"
+        minimum_tflops: "{{cpu.minimum_tflops}}"
+    
+    build:
+        preamble: "{{cpu.preamble.*}}"
+    
+    run:
+        preamble: "{{cpu.preamble.*}}"
+
+        env:
+            OMP_NUM_THREADS: "{{cores}}"
+            OMP_PLACES: "cores"
+            OMP_PROC_BIND: "close"
+
+    schedule:
+        slurm:
+          srun_extra:
+              - "--cpus-per-task={{cores}}"
+              - "--hint=nomultithread"
+
+gpu:
+    inherits_from: _base
+
+    title_string: "gpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
+
+    not_if:
+        '{{gpu_partition}': ""
+
+    variables:
+        blas_stack: "{{gpu.blas_stack.*}}"
+        matrix_size: "{{gpu.matrix_size}}"
+        repetitions: "{{gpu.repetitions}}"
+        repetitions: "{{gpu.minimum_tflops}}"
+        gpu_partition?: ""
+
+    schedule:
+        partition: "{{gpu_partition}}"
+        tasks_per_node: 1
+        slurm:
+            srun_extra:
+                - "--gpus-per-task=1"
+    build:
+        modules+:
+            - "{{blas_stack.blas_module}}"
+    run:
+        modules+:
+            - "{{blas_stack.blas_module}}"
