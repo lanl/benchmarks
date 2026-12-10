@@ -51,16 +51,16 @@ cpu:
 
     variables:
         title_string: "cpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
-        blas_stack: "{{cpu.blas_stack.*}}"
-        matrix_size: "{{cpu.matrix_size}}"
-        repetitions: "{{cpu.repetitions}}"
-        minimum_tflops: "{{cpu.minimum_tflops}}"
+        blas_stack: "{{cpu_blas_stack.*}}"
+        matrix_size: "{{cpu_matrix_size}}"
+        repetitions: "{{cpu_repetitions}}"
+        minimum_tflops: "{{cpu_minimum_tflops}}"
     
     build:
-        preamble: "{{cpu.preamble.*}}"
+        preamble: "{{cpu_preamble.*}}"
     
     run:
-        preamble: "{{cpu.preamble.*}}"
+        preamble: "{{cpu_preamble.*}}"
 
         env:
             OMP_NUM_THREADS: "{{cores}}"
@@ -81,10 +81,10 @@ gpu:
 
     variables:
         title_string: "gpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
-        blas_stack: "{{gpu.blas_stack.*}}"
-        matrix_size: "{{gpu.matrix_size}}"
-        repetitions: "{{gpu.repetitions}}"
-        minimum_tflops: "{{gpu.minimum_tflops}}"
+        blas_stack: "{{gpu_blas_stack.*}}"
+        matrix_size: "{{gpu_matrix_size}}"
+        repetitions: "{{gpu_repetitions}}"
+        minimum_tflops: "{{gpu_minimum_tflops}}"
         gpu_partition?: ""
 
     schedule:
