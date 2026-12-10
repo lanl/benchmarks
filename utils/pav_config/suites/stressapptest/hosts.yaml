@@ -1,0 +1,9 @@
+venadito:
+    variables:
+        sat_preamble:
+            - "module reset"
+            - "module load futurepe"
+        compiler:
+            - {name: "gcc", version: "15.2.0"}
+        mem_pct: 80
+        minimum_mb_s: 456000

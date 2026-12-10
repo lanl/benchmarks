@@ -1,0 +1,133 @@
+stressapptest:
+    maintainer:
+        name: Chris DeJager
+        email: dejager@lanl.gov
+    summary: Runs the Stressful Application Test (stressapptest) memory and CPU stress test once per node
+    subtitle: "{{compiler.name}}/{{compiler.version}}, {{seconds}}s"
+
+    doc: |
+        stressapptest is a randomized, multi-threaded memory-interface stress test. It
+        allocates a large block of memory and has many threads copy and CRC-check random
+        blocks, to expose marginal memory, memory-controller and CPU faults. It is not an
+        MPI program: one independent copy runs on each node. With schedule.nodes greater
+        than 1, Pavilion starts one job step per node inside a single Slurm allocation, so
+        results are kept per node.
+
+        Memory size: stressapptest sizes itself from the node's total RAM, which is more
+        than a Slurm job is allowed to use, and gets OOM-killed. So -M is always passed
+        explicitly: mem_pct percent of the per-node memory Slurm allocates to the job.
+
+        Pass/fail: every node's output must report 'Status: PASS', with zero hardware
+        incidents and zero errors, one result must come back from every allocated node, and
+        the slowest node's memory-copy rate (memory_copy_mb_s_min) must be at least
+        minimum_mb_s. Per-node values are under per_file.<node>; the _min/_avg/_max values
+        and totals summarize them.
+
+    permute_on: compiler
+
+    variables:
+        # Compiler module, loaded after the preamble. Set per host.
+        compiler?:
+            - {name: "gcc", version: "15.2.0"}
+        # Shell commands run before the modules are loaded (e.g. to switch the programming
+        # environment). Set per host; ':' is a no-op.
+        sat_preamble?:
+            - ":"
+        # Run time of the stress phase, in seconds.
+        seconds: 300
+        # Percent of the memory Slurm allocates to the job (per node) that stressapptest tests.
+        mem_pct?: 80
+        # Extra stressapptest arguments. '-W' is the more CPU-stressful "warm copy". Others:
+        # '-M 4096' (MB of memory to test; overrides mem_pct), '-m 16' (memory-copy threads;
+        # default is one per CPU), '-C 8' (CPU-load threads).
+        sat_args?: "-W"
+        # Set per host once a baseline exists. 0 disables the check.
+        minimum_mb_s?: 0
+        # Job steps are launched this many at a time, then we pause, so that
+        # launching on a large allocation doesn't swamp slurmctld.
+        node_stagger?: 20
+        wait_time?: 5
+
+    schedule:
+        # One Slurm job covers all nodes; stressapptest runs once on each node as its
+        # own job step (see run.cmds). Override on the command line, e.g.
+        #   pav run stressapptest -c schedule.nodes=3
+        #   pav run stressapptest -c schedule.nodes=100%
+        nodes: 1
+        tasks_per_node: 1
+        share_allocation: false
+        slurm:
+            sbatch_extra:
+                - "--exclusive"
+
+    build:
+        preamble: "{{sat_preamble.*}}"
+        modules:
+            - "{{compiler.name}}/{{compiler.version}}"
+
+        cmds:
+            - "cd src"
+            - "./configure"
+            - "make -j 8"
+            - "[ -x src/stressapptest ] || exit 1"
+
+    run:
+        preamble: "{{sat_preamble.*}}"
+        modules:
+            - "{{compiler.name}}/{{compiler.version}}"
+
+        cmds:
+            # sched.test_min_mem is the smallest per-node memory, in bytes.
+            - "MEM_MB=$(( {{sched.test_min_mem}} / 1048576 * {{mem_pct}} / 100 ))"
+            - 'echo "Testing ${MEM_MB} MB per node"'
+            - "pids=()"
+            - "for node in $(scontrol show hostnames $SLURM_JOB_NODELIST)"
+            - "do"
+            - "  srun -N1 -n1 -w $node -c $SLURM_CPUS_ON_NODE --cpu-bind=none --mem=0 ./src/src/stressapptest -s {{seconds}} -M $MEM_MB {{sat_args}} &> ${node}.sat &"
+            - "  pids+=($!)"
+            - "  if [ $(( ${#pids[@]} % {{node_stagger}} )) -eq 0 ]; then sleep {{wait_time}}; fi"
+            - "done"
+            # Fail the run if any node's srun failed (a bare 'wait' would hide it).
+            - "rc=0"
+            - 'for pid in "${pids[@]}"; do wait $pid || rc=1; done'
+            - "exit $rc"
+
+    result_parse:
+        constant:
+            compiler:
+                const: "{{compiler.name}}/{{compiler.version}}"
+        # Each node writes <node>.sat. Values are stored per node under
+        # per_file.<node>.<key> in the results.
+        regex:
+            passed:
+                regex: 'Status:\s+PASS'
+                action: store_true
+                # True only if every node's output reports PASS.
+                files: '*.sat'
+                per_file: all
+            status:
+                regex: 'Status:\s+(\w+)'
+                files: '*.sat'
+                per_file: name
+            incidents:
+                regex: 'Completed:.*with\s+(\d+)\s+hardware incidents'
+                files: '*.sat'
+                per_file: name
+            errors:
+                regex: 'hardware incidents,\s+(\d+)\s+errors'
+                files: '*.sat'
+                per_file: name
+            memory_copy_mb_s:
+                regex: 'Memory Copy:\s+[0-9.]+M at\s+([0-9.]+)MB/s'
+                files: '*.sat'
+                per_file: name
+
+    result_evaluate:
+        total_incidents: 'sum(per_file.*.incidents)'
+        total_errors: 'sum(per_file.*.errors)'
+        memory_copy_mb_s_min: 'min(per_file.*.memory_copy_mb_s)'
+        memory_copy_mb_s_avg: 'avg(per_file.*.memory_copy_mb_s)'
+        memory_copy_mb_s_max: 'max(per_file.*.memory_copy_mb_s)'
+        memory_copy_mb_s_total: 'sum(per_file.*.memory_copy_mb_s)'
+        nodes_reporting: 'len(per_file)'
+        result: 'passed and nodes_reporting == {{sched.test_nodes}} and total_incidents == 0 and total_errors == 0 and memory_copy_mb_s_min >= {{minimum_mb_s}}'

@@ -29,3 +29,6 @@
 [submodule "parthenon-cpu"]
 	path = parthenon-cpu
 	url = git@github.com:parthenon-hpc-lab/parthenon.git
+[submodule "utils/pav_config/suites/stressapptest/src"]
+	path = utils/pav_config/suites/stressapptest/src
+	url = https://github.com/stressapptest/stressapptest.git
