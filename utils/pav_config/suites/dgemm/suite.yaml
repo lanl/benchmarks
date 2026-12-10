@@ -12,8 +12,6 @@ _base:
         and open-source libraries. The results help validate integration and identify regressions
         or configuration issues in the BLAS stack.
 
-    permute_on: blas_stack
-
     schedule:
         nodes: 1
         tasks_per_node: 1
@@ -21,17 +19,17 @@ _base:
     build:
         modules:
             - cmake
-            - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
+            - "{{compiler_name}}/{{compiler_version}}"
 
         cmds:
             - "mkdir build"
             - "pushd build"
-            - "cmake -DBLAS_NAME={{blas_stack.blas_name}} -DBLAS_ROOT={{blas_stack.blas_root}} -DBLAS_INCLUDE_DIR={{blas_stack.blas_include_dir}} -DBLAS_LIB_DIR={{blas_stack.blas_lib_dir}} ../src/src"
+            - "cmake -DBLAS_NAME={{blas_name}} -DBLAS_ROOT={{blas_root}} -DBLAS_INCLUDE_DIR={{blas_include_dir}} -DBLAS_LIB_DIR={{blas_lib_dir}} ../src/src"
             - "make -j 8"
 
     run:
         modules:
-            - "{{blas_stack.compiler_name}}/{{blas_stack.compiler_version}}"
+            - "{{compiler_name}}/{{compiler_version}}"
 
         cmds:
             - "{{sched.test_cmd}} ./build/dgemm {{matrix_size}} {{repetitions}}"
@@ -49,9 +47,15 @@ _base:
 cpu:
     inherits_from: _base
 
+    permute_on: cpu_blas_stack
+
     variables:
         title_string: "cpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
-        blas_stack: "{{cpu_blas_stack.*}}"
+        blas_name: "{{cpu_blas_stack.blas_name}}"
+        blas_module: "{{cpu_blas_stack.blas_module}}"
+        blas_root: "{{cpu_blas_stack.blas_root}}"
+        blas_include_dir: "{{cpu_blas_stack.blas_include_dir}}"
+        blas_lib_dir: "{{cpu_blas_stack.blas_lib_dir}}"
         matrix_size: "{{cpu_matrix_size}}"
         repetitions: "{{cpu_repetitions}}"
         minimum_tflops: "{{cpu_minimum_tflops}}"
@@ -78,10 +82,16 @@ gpu:
 
     not_if:
         '{{gpu_partition}': ""
+    
+    permute_on: "{{gpu_blas_stack}}"
 
     variables:
         title_string: "gpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
-        blas_stack: "{{gpu_blas_stack.*}}"
+        blas_name: "{{gpu_blas_stack.blas_name}}"
+        blas_module: "{{gpu_blas_stack.blas_module}}"
+        blas_root: "{{gpu_blas_stack.blas_root}}"
+        blas_include_dir: "{{gpu_blas_stack.blas_include_dir}}"
+        blas_lib_dir: "{{gpu_blas_stack.blas_lib_dir}}"
         matrix_size: "{{gpu_matrix_size}}"
         repetitions: "{{gpu_repetitions}}"
         minimum_tflops: "{{gpu_minimum_tflops}}"
@@ -95,7 +105,7 @@ gpu:
                 - "--gpus-per-task=1"
     build:
         modules+:
-            - "{{blas_stack.blas_module}}"
+            - "{{blas_module}}"
     run:
         modules+:
-            - "{{blas_stack.blas_module}}"
+            - "{{blas_module}}"
