@@ -1,9 +1,16 @@
 venadito:
     variables:
-        blas_stack:
-            - {blas_name: "cblas", blas_module: "", blas_version: "", blas_root: "/usr", blas_include_dir: "/usr/include/openblas", blas_lib_dir: "/usr/lib64", compiler_name: "hpcx", compiler_version: "2.52"}
-            - {blas_name: "cblas", blas_module: "", blas_version: "", blas_root: "/usr", blas_include_dir: "/usr/include/openblas", blas_lib_dir: "/usr/lib64", compiler_name: "gcc", compiler_version: "15.2.0"}
-        matrix_size: 8192 # Chosen to be many times the LLC size
-        repetitions: 200
         cores: 144
-        minimum_tflops: 2.2
+        cpu_preamble:
+            - "module reset"
+            - "module load futurepe"
+        cpu_blas_stack:
+            - {blas_name: "cblas", blas_module: "", blas_version: "", blas_root: "/usr", blas_include_dir: "/usr/include/openblas", blas_lib_dir: "/usr/lib64", compiler_name: "gcc", compiler_version: "15.2.0"}
+        cpu_matrix_size: 8192 # Chosen to be many times the LLC size
+        cpu_repetitions: 200  # Chosen to run for ~60 seconds
+        cpu_minimum_tflops: 2.2
+        gpu_blas_stack:
+            - {blas_name: "cublas", blas_module: "cudatoolkit", blas_version: "", blas_root: "${CRAY_CUDATOOLKIT_PREFIX}", blas_include_dir: "", blas_lib_dir: "", compiler_name: "gcc", compiler_version: "12.3.0"}
+        gpu_matrix_size: 32768
+        gpu_repetitions: 100
+        gpu_minimum_tflops: 65.6
