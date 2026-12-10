@@ -85,7 +85,7 @@ gpu:
     not_if:
         '{{gpu_partition}': ""
     
-    permute_on: "{{gpu_blas_stack}}"
+    permute_on: "gpu_blas_stack"
 
     variables:
         title_string: "gpu-{{blas_name}}-{{compiler_name}}"
