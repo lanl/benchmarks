@@ -19,6 +19,7 @@ _base:
         tasks_per_node: 1
 
     build:
+        purge_modules: true
         modules:
             - cmake
             - "{{compiler_name}}/{{compiler_version}}"
@@ -30,6 +31,7 @@ _base:
             - "make -j 8"
 
     run:
+        purge_modules: true
         modules:
             - "{{compiler_name}}/{{compiler_version}}"
 
@@ -84,7 +86,7 @@ gpu:
     inherits_from: _base
 
     not_if:
-        '{{gpu_partition}}': ""
+        "{{gpu_partition}}": ""
     
     permute_on: gpu_blas_stack
 
