@@ -10,7 +10,7 @@ venadito:
         cpu_repetitions: 200
         cpu_minimum_tflops: 2.2
         gpu_blas_stack:
-            - {blas_name: "cublas", blas_module: "cudatoolkit", blas_version: "", blas_root: "${CRAY_CUDATOOLKIT_PREFIX}", compiler_name: "gcc", compiler_version: "12.3.0"}
+            - {blas_name: "cublas", blas_module: "cudatoolkit", blas_version: "", blas_root: "${CRAY_CUDATOOLKIT_PREFIX}", blas_include_dir: "", blas_lib_dir: "", compiler_name: "gcc", compiler_version: "12.3.0"}
         # The following are placeholder values
         gpu_matrix_size: 8192
         gpu_repetitions: 200
