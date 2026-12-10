@@ -12,6 +12,8 @@ _base:
         and open-source libraries. The results help validate integration and identify regressions
         or configuration issues in the BLAS stack.
 
+    variables:
+        title_string: "{{blas_name}}-{{compiler_name}}"
     schedule:
         nodes: 1
         tasks_per_node: 1
@@ -50,7 +52,6 @@ cpu:
     permute_on: cpu_blas_stack
 
     variables:
-        title_string: "cpu-{{blas_name}}-{{compiler_name}}"
         blas_name: "{{cpu_blas_stack.blas_name}}"
         blas_module: "{{cpu_blas_stack.blas_module}}"
         blas_root: "{{cpu_blas_stack.blas_root}}"
@@ -85,10 +86,9 @@ gpu:
     not_if:
         '{{gpu_partition}}': ""
     
-    permute_on: "gpu_blas_stack"
+    permute_on: gpu_blas_stack
 
     variables:
-        title_string: "gpu-{{blas_name}}-{{compiler_name}}"
         blas_name: "{{gpu_blas_stack.blas_name}}"
         blas_module: "{{gpu_blas_stack.blas_module}}"
         blas_root: "{{gpu_blas_stack.blas_root}}"
