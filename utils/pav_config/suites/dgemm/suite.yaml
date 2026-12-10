@@ -49,9 +49,8 @@ _base:
 cpu:
     inherits_from: _base
 
-    title_string: "cpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
-
     variables:
+        title_string: "cpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
         blas_stack: "{{cpu.blas_stack.*}}"
         matrix_size: "{{cpu.matrix_size}}"
         repetitions: "{{cpu.repetitions}}"
@@ -77,16 +76,15 @@ cpu:
 gpu:
     inherits_from: _base
 
-    title_string: "gpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
-
     not_if:
         '{{gpu_partition}': ""
 
     variables:
+        title_string: "gpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
         blas_stack: "{{gpu.blas_stack.*}}"
         matrix_size: "{{gpu.matrix_size}}"
         repetitions: "{{gpu.repetitions}}"
-        repetitions: "{{gpu.minimum_tflops}}"
+        matrix_size: "{{gpu.minimum_tflops}}"
         gpu_partition?: ""
 
     schedule:
