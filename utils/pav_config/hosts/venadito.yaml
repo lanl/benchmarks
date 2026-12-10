@@ -9,8 +9,8 @@ schedule:
   partition: standard
 
 module_wrappers:
-  modules:
-    gcc/12.3.0:
+  gcc/12.3.0:
+    modules:
       - cpe
       - PrgEnv-gnu
       - gcc
