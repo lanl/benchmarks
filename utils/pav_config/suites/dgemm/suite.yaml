@@ -84,7 +84,7 @@ gpu:
         blas_stack: "{{gpu.blas_stack.*}}"
         matrix_size: "{{gpu.matrix_size}}"
         repetitions: "{{gpu.repetitions}}"
-        matrix_size: "{{gpu.minimum_tflops}}"
+        minimum_tflops: "{{gpu.minimum_tflops}}"
         gpu_partition?: ""
 
     schedule:
