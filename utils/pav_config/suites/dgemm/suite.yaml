@@ -50,12 +50,14 @@ cpu:
     permute_on: cpu_blas_stack
 
     variables:
-        title_string: "cpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
+        title_string: "cpu-{{blas_name}}-{{compiler_name}}"
         blas_name: "{{cpu_blas_stack.blas_name}}"
         blas_module: "{{cpu_blas_stack.blas_module}}"
         blas_root: "{{cpu_blas_stack.blas_root}}"
         blas_include_dir: "{{cpu_blas_stack.blas_include_dir}}"
         blas_lib_dir: "{{cpu_blas_stack.blas_lib_dir}}"
+        compiler_name: "{{cpu_blas_stack.compiler_name}}"
+        compiler_version: "{{cpu_blas_stack.compiler_version}}"
         matrix_size: "{{cpu_matrix_size}}"
         repetitions: "{{cpu_repetitions}}"
         minimum_tflops: "{{cpu_minimum_tflops}}"
@@ -86,12 +88,14 @@ gpu:
     permute_on: "{{gpu_blas_stack}}"
 
     variables:
-        title_string: "gpu-{{blas_stack.blas_name}}-{{blas_stack.compiler_name}}"
+        title_string: "gpu-{{blas_name}}-{{compiler_name}}"
         blas_name: "{{gpu_blas_stack.blas_name}}"
         blas_module: "{{gpu_blas_stack.blas_module}}"
         blas_root: "{{gpu_blas_stack.blas_root}}"
         blas_include_dir: "{{gpu_blas_stack.blas_include_dir}}"
         blas_lib_dir: "{{gpu_blas_stack.blas_lib_dir}}"
+        compiler_name: "{{gpu_blas_stack.compiler_name}}"
+        compiler_version: "{{gpu_blas_stack.compiler_version}}"
         matrix_size: "{{gpu_matrix_size}}"
         repetitions: "{{gpu_repetitions}}"
         minimum_tflops: "{{gpu_minimum_tflops}}"
