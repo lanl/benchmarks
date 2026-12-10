@@ -7,10 +7,3 @@ scheduler: slurm
 schedule:
   qos: standard
   partition: standard
-
-module_wrappers:
-  gcc/12.3.0:
-    modules:
-      - cpe
-      - PrgEnv-gnu
-      - gcc

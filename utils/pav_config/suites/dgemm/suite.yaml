@@ -115,3 +115,16 @@ gpu:
     run:
         modules+:
             - "{{blas_module}}"
+    
+    # This is a temporary fix for Venadito
+    # It should be removed before running on Starlight
+    module_wrappers:
+        gcc:
+            modules:
+                - cpe
+                - PrgEnv-gnu
+                - gcc
+        cmake:
+            modules:
+                - cpe
+                - cmake
