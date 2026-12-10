@@ -32,3 +32,6 @@
 [submodule "utils/pav_config/suites/stressapptest/src"]
 	path = utils/pav_config/suites/stressapptest/src
 	url = https://github.com/stressapptest/stressapptest.git
+[submodule "utils/pav_config/suites/stream/src_gpu"]
+	path = utils/pav_config/suites/stream/src_gpu
+	url = ssh://git@lisdi-git.lanl.gov:10022/preteam/hpctest/stream_gpu.git
