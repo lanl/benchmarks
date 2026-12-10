@@ -15,9 +15,8 @@ venadito:
         # Threshold set at 837 (about 5% below the first run, 881.1).
         minimum_triad_gbs: 837
 
-        # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores)
-        gpus_per_node: 4
-        cpus_per_gpu: 72
+        # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores).
+        # gpus_per_node and cpus_per_gpu are in hosts/venadito.yaml.
         # 97871 MiB per GPU; 3 arrays * 8 bytes * 2.565e9 = 61.6 GB (~60% of GPU memory)
         gpu_stream_array_size: 2565000000
         # 1 run (s168.2, 2 nodes / 8 GPUs): triad min 3526.8 / avg 3532.9 / max 3538.5 GB/s.

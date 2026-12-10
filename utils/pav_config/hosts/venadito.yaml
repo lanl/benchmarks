@@ -1,6 +1,9 @@
 variables:
   gpu_partition: gpu
   gpu_cc: 90
+  # gpu partition: 4x NVIDIA GH200 120GB and 288 cores per node
+  gpus_per_node: 4
+  cpus_per_gpu: 72
 
 scheduler: slurm
 
