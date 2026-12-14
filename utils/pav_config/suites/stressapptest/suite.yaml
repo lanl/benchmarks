@@ -61,7 +61,7 @@ stressapptest:
                 - "--exclusive"
 
     build:
-        preamble: "{{sat_preamble.*}}"
+        preamble+: "{{sat_preamble.*}}"
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
 
@@ -72,7 +72,7 @@ stressapptest:
             - "[ -x src/stressapptest ] || exit 1"
 
     run:
-        preamble: "{{sat_preamble.*}}"
+        preamble+: "{{sat_preamble.*}}"
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
 
@@ -131,3 +131,30 @@ stressapptest:
         memory_copy_mb_s_total: 'sum(per_file.*.memory_copy_mb_s)'
         nodes_reporting: 'len(per_file)'
         result: 'passed and nodes_reporting == {{sched.test_nodes}} and total_incidents == 0 and total_errors == 0 and memory_copy_mb_s_min >= {{minimum_mb_s}}'
+
+# Runs stressapptest directly on the node it is started from, without Slurm. Run it from a
+# compute node with 'pav run stressapptest._raw'. Single node only; the one result is
+# <hostname>.sat.
+_raw:
+    inherits_from: stressapptest
+    summary: Runs stressapptest on the local node using the raw scheduler (no Slurm)
+
+    scheduler: raw
+
+    # The raw scheduler runs on this node only, so there are no Slurm settings to pass.
+    schedule:
+        nodes: 1
+        share_allocation: true
+        slurm:
+            sbatch_extra: []
+
+    run:
+        cmds:
+            # The raw scheduler reports memory in the wrong units for sched.test_min_mem, so read
+            # the node's total memory (kB) directly.
+            - "MEM_MB=$(awk '/^MemTotal:/ { print int($2 / 1024 * {{mem_pct}} / 100) }' /proc/meminfo)"
+            - 'echo "Testing ${MEM_MB} MB"'
+            # Tee to run.log as well as the .sat file: Pavilion's run timeout counts time since
+            # run.log last changed, and stressapptest alone is quiet for the whole stress phase.
+            - "set -o pipefail"
+            - "./src/src/stressapptest -s {{seconds}} -M $MEM_MB {{sat_args}} 2>&1 | tee $(hostname).sat"

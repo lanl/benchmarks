@@ -1,0 +1,35 @@
+# Starlight
+# Nodes (gpu partition): 2x 88-core NVIDIA Olympus (aarch64, SMT2 = 352 CPUs),
+#   1350000 MB (~1.29 TiB) RAM, 4x NVIDIA VR NVL72 GPUs (286524 MiB, compute capability 10.7).
+# Front end (fe partition): 144 CPUs, 420000 MB.
+variables:
+  gpu_partition: gpu
+  # compute_cap 10.7 -> sm_107
+  gpu_cc: 107
+  gpus_per_node: 4
+  # 352 Slurm CPUs (SMT2) / 4 GPUs. This is 44 physical cores per GPU.
+  cpus_per_gpu: 88
+
+  # No scratch filesystem yet. Add a 'scratch' entry here once there is one.
+
+  # The module environment is not finalized. Compilers available after 'module load pe':
+  # nvhpc/26.11, gcc/16.2.0, cudatoolkit/13.5.1. MPI: nvhpc-hpcx-cuda13/26.11 or
+  # nvhpc-hpcx-cuda13-openmpi5/26.11. Suites load their own compiler/MPI modules.
+
+build:
+  specificity: '{{sys_name}}'
+  # Make the 'pe' module (and the compilers it provides) visible.
+  preamble:
+    - "module use /pe/configs"
+    - "module load pe"
+
+run:
+  preamble:
+    - "module use /pe/configs"
+    - "module load pe"
+
+scheduler: slurm
+
+# QOS is not set: Slurm accounting is not working yet, so the QOS names are unknown.
+schedule:
+  partition: gpu

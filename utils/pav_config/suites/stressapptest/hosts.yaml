@@ -7,3 +7,12 @@ venadito:
             - {name: "gcc", version: "15.2.0"}
         mem_pct: 80
         minimum_mb_s: 456000
+
+starlight:
+    variables:
+        compiler:
+            - {name: "gcc", version: "16.2.0"}
+        mem_pct: 80
+        # 3 runs (s4.1, s5.1, s6.1): Memory Copy 77409.0 / 76789.5 / 77132.9 MB/s (min 76789.5).
+        # Threshold set at 75000 (about 2.3% below the slowest run).
+        minimum_mb_s: 75000
