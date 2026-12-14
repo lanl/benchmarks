@@ -13,6 +13,6 @@ starlight:
         compiler:
             - {name: "gcc", version: "16.2.0"}
         mem_pct: 80
-        # 3 runs (s4.1, s5.1, s6.1): Memory Copy 77409.0 / 76789.5 / 77132.9 MB/s (min 76789.5).
-        # Threshold set at 75000 (about 2.3% below the slowest run).
+        # 4 runs (s4.1, s5.1, s6.1, s7.1): Memory Copy 77409.0 / 76789.5 / 77132.9 / 76247.2 MB/s (min 76247.2).
+        # Threshold set at 75000 (about 1.6% below the slowest run); provisional pending Slurm multi-node stats.
         minimum_mb_s: 75000
