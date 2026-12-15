@@ -48,8 +48,11 @@ starlight:
         # 1.29 TiB node memory; 3 arrays * 8 bytes * 3.5e10 = 840 GB (~60% of memory)
         stream_array_size: 35000000000
         ntimes: 10
-        # Bring-up baseline; set once multi-node runs exist (see venadito note).
-        minimum_triad_gbs: 0
+        # Triad history (GB/s): s13.1 1565.12 (2026-12-15, x5207c0s3b0n0, 1 node); s17.1
+        # min/avg/max 1564.43/1566.04/1567.47 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes;
+        # s1/s2 busy with other work). Threshold set at 1486 (~5.0% below the slowest
+        # observed) per user decision 2026-12-15.
+        minimum_triad_gbs: 1486
 
         # GPU test (gpu partition: 4x NVIDIA VR NVL72, ~280 GiB each; cc 10.7).
         # gpus_per_node, cpus_per_gpu and gpu_cc are in hosts/starlight.yaml.
@@ -72,5 +75,9 @@ starlight:
         # partition declares TRES cpu/mem/node only), so 'stream.gpu' cannot
         # request --gpus-per-node and fails sbatch. Use 'stream.gpu_starlight'
         # on this machine (device pinning via CUDA_VISIBLE_DEVICES instead).
-        # Bring-up baseline; set once multi-node runs exist (see venadito note).
-        minimum_gpu_triad_gbs: 0
+        # GPU Triad history (GB/s, per GPU): s16.1 min/avg/max 8262.20/8264.55/8266.72
+        # (2026-12-15, x5207c0s2b0n0, 1 node x 4 GPUs); s18.1 min/avg/max
+        # 8259.48/8265.82/8269.80 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes x 4 GPUs;
+        # s1/s2 busy with other work). Threshold set at 7846 (~5.0% below the slowest
+        # observed GPU) per user decision 2026-12-15.
+        minimum_gpu_triad_gbs: 7846
