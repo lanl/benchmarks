@@ -27,3 +27,45 @@ venadito:
             - PrgEnv-gnu
             - gcc
             - cudatoolkit
+
+starlight:
+    variables:
+        # 'module use /pe/configs' + 'module load pe' prepend the PE paths;
+        # the CPU test's plain `preamble` replaces the host preamble, so this
+        # is what makes gcc visible to it.
+        cpu_preamble:
+            - "module use /pe/configs"
+            - "module load pe"
+        compiler:
+            - {name: "gcc", version: "16.2.0"}
+        # Olympus: 2x 88-core sockets, SMT2 (352 CPUs). 176 physical cores chosen
+        # (user decision 2026-12-15): venadito practice is one thread per physical
+        # core (144), and the suite default srun_opts (--hint=nomultithread) only
+        # matches a physical-core allocation. A cpu_smt2 test variant (352 threads,
+        # --hint=multithread) exists to measure SMT2 before committing to it.
+        cores: 176
+        # 1.29 TiB node memory; 3 arrays * 8 bytes * 3.5e10 = 840 GB (~60% of memory)
+        stream_array_size: 35000000000
+        ntimes: 10
+        # Bring-up baseline; set once multi-node runs exist (see venadito note).
+        minimum_triad_gbs: 0
+
+        # GPU test (gpu partition: 4x NVIDIA VR NVL72, ~280 GiB each; cc 10.7).
+        # gpus_per_node, cpus_per_gpu and gpu_cc are in hosts/starlight.yaml.
+        # 286524 MiB per GPU; 3 arrays * 8 bytes * 7.5e9 = 180 GB (~60% of GPU memory)
+        gpu_stream_array_size: 7500000000
+        # 'module purge' in the GPU build/run drops the MODULEPATH that
+        # 'module load pe' sets up, so the module locations are provided
+        # directly by gpu_preamble (plain paths, not module loads). Verified
+        # from the sandbox 2026-12-15: after purge, only these paths resolve
+        # gcc/16.2.0 and cudatoolkit/13.5.1.
+        gpu_preamble:
+            - "module use /pe/gnu/16.2.0/modules/gcc/15.2.0"
+            - "module use /pe/cudatoolkit/13.5.1/modules/Core"
+        # Self-contained set for the purged environment. cudatoolkit/13.5.1
+        # provides nvcc (verified building -arch=sm_107, 2026-12-15).
+        gpu_modules:
+            - gcc/16.2.0
+            - cudatoolkit/13.5.1
+        # Bring-up baseline; set once multi-node runs exist (see venadito note).
+        minimum_gpu_triad_gbs: 0

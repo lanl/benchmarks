@@ -120,6 +120,10 @@ cpu:
 
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
+        # STREAM prints nothing until exit; the default 300 s inactivity
+        # timeout (counted from run.log's mtime, i.e. kickoff) would kill the
+        # run mid-execution.
+        timeout: 600
 
         cmds:
             - "echo OMP_NUM_THREADS=$OMP_NUM_THREADS"
@@ -148,6 +152,25 @@ cpu:
         triad_gbs_max: 'max(per_file.*.triad) / 1000.0'
         nodes_reporting: 'len(per_file)'
         result: 'validated and nodes_reporting == {{sched.test_nodes}} and triad_gbs_min >= {{minimum_triad_gbs}}'
+
+cpu_smt2:
+    inherits_from: cpu
+
+    summary: Runs the STREAM memory bandwidth benchmark once per node (CPU, OpenMP, SMT2)
+
+    doc: |
+        SMT2 variant of stream.cpu: identical build and run, but
+        OMP_NUM_THREADS = 352 (one thread per hardware thread) instead of
+        one per physical core. Exists to measure whether SMT2 improves
+        memory bandwidth on Olympus (2x 88-core sockets, SMT2); everything
+        else (array size, host thresholds) is shared with stream.cpu.
+
+    variables:
+        # Plain key (not '?'): the starlight host sets cores as a physical-core
+        # count, and the whole point of this variant is to run 352 SMT2 threads
+        # instead, so the host's value must not win here.
+        cores: 352
+        srun_opts?: "--cpus-per-task={{cores}} --hint=multithread"
 
 gpu:
     inherits_from: _base
@@ -210,6 +233,10 @@ gpu:
                 - "--gpus-per-node={{gpus_per_node}}"
 
     build:
+        # Replaces the host preamble: the purge below would drop the paths that
+        # 'module load pe' adds to MODULEPATH, so the CUDA/gcc module paths are
+        # provided here instead (verified on-node/sandbox 2026-12-15).
+        preamble: "{{gpu_preamble.*}}"
         purge_modules: true
         modules: "{{gpu_modules.*}}"
 
@@ -218,8 +245,14 @@ gpu:
             - "[ -x stream_cu.exe ] || exit 1"
 
     run:
+        # Same environment as the build (see build preamble note).
+        preamble: "{{gpu_preamble.*}}"
         purge_modules: true
         modules: "{{gpu_modules.*}}"
+        # STREAM prints nothing until exit; the default 300 s inactivity
+        # timeout (counted from run.log's mtime, i.e. kickoff) would kill the
+        # run mid-execution.
+        timeout: 600
 
         cmds:
             - "echo GPUS_PER_NODE={{gpus_per_node}}"
