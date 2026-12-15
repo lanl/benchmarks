@@ -75,6 +75,11 @@ stressapptest:
         preamble+: "{{sat_preamble.*}}"
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
+        # The run script's stdout is run.log, but the per-node srun output goes to
+        # <node>.sat files, so run.log goes quiet as soon as testing starts. The default
+        # 300 s inactivity timeout fires during the silent 300 s stress phase (plus any
+        # allocation latency) and kills the job mid-run (s9.1). Give it generous headroom.
+        timeout: 900
 
         cmds:
             # sched.test_min_mem is the smallest per-node memory, in bytes.
