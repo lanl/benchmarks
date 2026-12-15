@@ -67,5 +67,9 @@ starlight:
         gpu_modules:
             - gcc/16.2.0
             - cudatoolkit/13.5.1
+        # NB: starlight's slurm has no GPU gres (GresTypes=null; the gpu
+        # partition declares TRES cpu/mem/node only), so 'stream.gpu' cannot
+        # request --gpus-per-node and fails sbatch. Use 'stream.gpu_starlight'
+        # on this machine (device pinning via CUDA_VISIBLE_DEVICES instead).
         # Bring-up baseline; set once multi-node runs exist (see venadito note).
         minimum_gpu_triad_gbs: 0
