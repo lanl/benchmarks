@@ -26,7 +26,6 @@ stressapptest:
     permute_on: compiler
 
     variables:
-        # Compiler module, loaded after the preamble. Set per host.
         compiler?:
             - {name: "gcc", version: "15.2.0"}
         # Shell commands run before the modules are loaded (e.g. to switch the programming
@@ -43,9 +42,9 @@ stressapptest:
         sat_args?: "-W"
         # Set per host once a baseline exists. 0 disables the check.
         minimum_mb_s?: 0
-        # Job steps are launched this many at a time, then we pause, so that
-        # launching on a large allocation doesn't swamp slurmctld.
+        # How many srun job steps get launched before pausing (the batch size; modulo check).
         node_stagger?: 20
+        # How long to pause (in seconds) after each batch.
         wait_time?: 5
 
     schedule:

@@ -13,6 +13,9 @@ starlight:
         compiler:
             - {name: "gcc", version: "16.2.0"}
         mem_pct: 80
-        # 4 runs (s4.1, s5.1, s6.1, s7.1): Memory Copy 77409.0 / 76789.5 / 77132.9 / 76247.2 MB/s (min 76247.2).
-        # Threshold set at 75000 (about 1.6% below the slowest run); provisional pending Slurm multi-node stats.
-        minimum_mb_s: 75000
+        # Memory Copy history (MB/s): s4.1 77409.0, s5.1 76789.5, s6.1 77132.9, s7.1 76247.2 (raw,
+        # x5207c0s3b0n0); s10.1 73864.5, s11.1 73804.5 (slurm, x5207c0s1b0n0 - slow-tier nodes);
+        # s12.1 (slurm, all 18 nodes): min/avg/max 73686.06/75384.29/77565.96 - the partition splits
+        # into 9 slow nodes ~73.7-74.0k and 9 fast nodes ~76.6-77.6k. Kept at 70000 (~5.0% below the
+        # slowest node ever observed) per user decision 2026-12-15.
+        minimum_mb_s: 70000
