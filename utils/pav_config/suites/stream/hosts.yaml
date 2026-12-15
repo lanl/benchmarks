@@ -1,4 +1,13 @@
+# Host-level schedule for the GPU test: the test itself defines no
+# schedule.slurm.sbatch_extra (a static value would beat this overlay, and an
+# overlay can't empty a test's list), so each host sets its own here. Both
+# systems are single-tenant, so neither reserves GPUs; each step pins its GPU
+# via CUDA_VISIBLE_DEVICES (${gpu} = the loop counter).
 venadito:
+    schedule:
+        slurm:
+            sbatch_extra: []
+
     variables:
         # futurepe replaces the whole module environment, so it is loaded only
         # by the CPU test (via cpu_preamble); the GPU test must not load it.
@@ -17,11 +26,17 @@ venadito:
 
         # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores).
         # gpus_per_node and cpus_per_gpu are in hosts/venadito.yaml.
+        # Single-tenant nodes: no gres reservation (host-level schedule
+        # above); steps pin each GPU via CUDA_VISIBLE_DEVICES.
         # 97871 MiB per GPU; 3 arrays * 8 bytes * 2.565e9 = 61.6 GB (~60% of GPU memory)
         gpu_stream_array_size: 2565000000
         # 1 run (s168.2, 2 nodes / 8 GPUs): triad min 3526.8 / avg 3532.9 / max 3538.5 GB/s.
         # Threshold set at 3350 (about 5% below the minimum, 3526.8).
         minimum_gpu_triad_gbs: 3350
+        # Single-tenant: pin each step to its GPU via CUDA_VISIBLE_DEVICES
+        # (no gres steps). Matches s194 (PASS, triad avg 3537.2 GB/s).
+        srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
+        gpu_device_pin: "env CUDA_VISIBLE_DEVICES=${gpu}"
         gpu_modules:
             - cpe
             - PrgEnv-gnu
@@ -72,12 +87,24 @@ starlight:
             - gcc/16.2.0
             - cudatoolkit/13.5.1
         # NB: starlight's slurm has no GPU gres (GresTypes=null; the gpu
-        # partition declares TRES cpu/mem/node only), so 'stream.gpu' cannot
-        # request --gpus-per-node and fails sbatch. Use 'stream.gpu_starlight'
-        # on this machine (device pinning via CUDA_VISIBLE_DEVICES instead).
+        # partition declares TRES cpu/mem/node only), so the batch job makes
+        # no GPU reservation (host-level schedule below empties sbatch_extra)
+        # and the steps pin each GPU via CUDA_VISIBLE_DEVICES instead of
+        # --gpus-per-task (${gpu} = the loop counter, matching the
+        # <node>_gpu<N>.stream.out naming).
         # GPU Triad history (GB/s, per GPU): s16.1 min/avg/max 8262.20/8264.55/8266.72
         # (2026-12-15, x5207c0s2b0n0, 1 node x 4 GPUs); s18.1 min/avg/max
         # 8259.48/8265.82/8269.80 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes x 4 GPUs;
         # s1/s2 busy with other work). Threshold set at 7846 (~5.0% below the slowest
         # observed GPU) per user decision 2026-12-15.
         minimum_gpu_triad_gbs: 7846
+        # Starlight's slurm has no gres: steps pin each GPU via
+        # CUDA_VISIBLE_DEVICES instead of --gpus-per-task.
+        srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
+        gpu_device_pin: "env CUDA_VISIBLE_DEVICES=${gpu}"
+
+    # Host-level schedule (see the venadito note at the top of this file):
+    # no GPU gres on starlight's slurm, so the batch job requests none.
+    schedule:
+        slurm:
+            sbatch_extra: []
