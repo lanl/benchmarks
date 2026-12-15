@@ -41,8 +41,9 @@ starlight:
         # Olympus: 2x 88-core sockets, SMT2 (352 CPUs). 176 physical cores chosen
         # (user decision 2026-12-15): venadito practice is one thread per physical
         # core (144), and the suite default srun_opts (--hint=nomultithread) only
-        # matches a physical-core allocation. A cpu_smt2 test variant (352 threads,
-        # --hint=multithread) exists to measure SMT2 before committing to it.
+        # matches a physical-core allocation. SMT2 measured slower (s13.1 1565.1 vs
+        # s15.1 1524.5 GB/s, 2026-12-15); the cpu_smt2 comparison variant was
+        # removed afterwards.
         cores: 176
         # 1.29 TiB node memory; 3 arrays * 8 bytes * 3.5e10 = 840 GB (~60% of memory)
         stream_array_size: 35000000000
