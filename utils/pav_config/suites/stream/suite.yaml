@@ -52,10 +52,9 @@ cpu:
 
     doc: |
         STREAM measures sustainable memory bandwidth (Copy, Scale, Add, Triad)
-        using the stock McCalpin stream.c (src/stream.c) with OpenMP. One process
-        runs on each node, with one OpenMP thread per core. With schedule.nodes
-        greater than 1, Pavilion starts one job step per node inside a single
-        Slurm allocation, so results are kept per node.
+        using the stock McCalpin stream.c (src/stream.c). A single Slurm step
+        launches one task per node with one OpenMP thread per physical core.
+        Results are kept per node.
 
         Array size: STREAM_ARRAY_SIZE (the length of each of the three arrays)
         must satisfy both of the following:
@@ -80,24 +79,18 @@ cpu:
     variables:
         compiler?:
             - {name: "gcc", version: "15.2.0"}
-        stream_array_size?: 100000000
-        ntimes?: 10
+        stream_array_size?: 100000000  # Elements per array on each node.
+        ntimes?: 10  # Iterations per kernel.
         cores?: 1
-        arch_flags?: "-mcpu=native"
+        arch_flags?: "-mcpu=native"  # CPU architecture flags.
         # Large static arrays need -mcmodel=large; set to "" if not needed.
         model_flags?: "-mcmodel=large"
-        # Set per host once a baseline exists. 0 disables the check.
-        minimum_triad_gbs?: 0
+        minimum_triad_gbs?: 0  # Per-node Triad floor in GB/s. 0 disables the check.
 
     schedule:
-        # One Slurm job covers all nodes; STREAM runs once on each node as its
-        # own job step (see run.cmds). Override on the command line, e.g.
-        #   pav run stream.cpu -c schedule.nodes=3
-        #   pav run stream.cpu -c schedule.nodes=100%
         nodes: 1
         tasks_per_node: 1
         slurm:
-            # Flags for the per-node steps in sched.test_cmd.
             srun_extra:
                 - "--cpus-per-task={{cores}}"
                 - "--hint=nomultithread"
@@ -120,18 +113,12 @@ cpu:
 
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
-        # STREAM prints nothing until exit; the default 300 s inactivity
-        # timeout (counted from run.log's mtime, i.e. kickoff) would kill the
-        # run mid-execution.
         timeout: 600
 
         cmds:
             - "echo OMP_NUM_THREADS=$OMP_NUM_THREADS"
             - "echo STREAM_ARRAY_SIZE={{stream_array_size}}"
             - "echo NTIMES={{ntimes}}"
-            # One step per node, launched by pavilion (sched.test_cmd expands to
-            # srun with the node list and task count for this allocation, plus the
-            # srun_extra flags). $(hostname) is the node the step landed on.
             - "{{sched.test_cmd}} bash -c './stream_c.exe &> $(hostname).stream.out'"
 
     result_parse:
@@ -161,20 +148,10 @@ gpu:
         McCalpin's stream.c with the same output format, array-size macro
         (STREAM_ARRAY_SIZE) and validation ('Solution Validates:').
 
-        One process runs per GPU, all GPUs of a node at the same time, each as
-        its own Slurm job step. The steps are launched by a single srun that
-        pavilion builds from the allocation (sched.test_cmd); each task pins
-        itself to the GPU matching its node-local task id
-        (CUDA_VISIBLE_DEVICES=$SLURM_LOCALID). The batch job makes no GPU
-        reservation (host `schedule` sets sbatch_extra: []). Both LANL target
-        systems are single-tenant, so pinning instead of a gres reservation
-        costs nothing: starlight's slurm has no GPU gres (GresTypes=null) and
-        venadito's does but is not needed here (verified: identical triad on
-        vt101 with and without reservation, jobs s193/s194). A gres-using host
-        can opt back into a reservation: its host `schedule` supplies
-        sbatch_extra with --gpus-per-node and (if it wants gres-bound steps)
-        --gpus-per-task=1 in srun_extra. Results are kept per GPU under
-        per_file.<node>_gpu<N>. triad_gbs_min/avg/max summarize them.
+        A single Slurm step launches one task per GPU. Each task selects its GPU
+        with CUDA_VISIBLE_DEVICES=$SLURM_LOCALID. The Starlight and Venadito
+        configurations run on single-tenant nodes without a GPU reservation.
+        Results are kept per GPU under per_file.<node>_gpu<N>.
 
         Array size: three arrays of STREAM_ARRAY_SIZE doubles are allocated on
         each GPU, so STREAM_ARRAY_SIZE = 0.6 * gpu_memory_bytes / 3 / 8 uses
@@ -190,51 +167,21 @@ gpu:
         be checked out for this test to build:
           git submodule update --init utils/pav_config/suites/stream/src_gpu
 
-        Host knobs (set in hosts.yaml, not suite.yaml): gpu_modules,
-        gpus_per_node, cores_per_gpu (machine fact, unused for now),
-        gpu_stream_array_size, gpu_cc, nvcc_flags,
-        gpu_preamble and the batch-job reservation
-        itself: this test deliberately defines no `schedule.slurm.sbatch_extra`
-        so each host can set its own under `schedule:` (a test-level static
-        value would beat the host overlay, and a host cannot empty a test's
-        list). Hosts must therefore set `schedule.slurm.sbatch_extra`
-        themselves — [] on both LANL systems (pinning; single-tenant) or
-        ["--gpus-per-node={{gpus_per_node}}"] on a gres system that wants an
-        allocation (then its `schedule.slurm.srun_extra` should carry
-        --gpus-per-task=1).
-        Loading futurepe replaces the whole module environment and hides the
-        CUDA modules, so the gpu test must not load it.
-
     variables:
-        gpu_stream_array_size?: 100000000
-        ntimes?: 10
+        gpu_stream_array_size?: 100000000  # Elements per array on each GPU.
+        ntimes?: 10  # Iterations per kernel.
         gpus_per_node?: 1
         gpu_cc?: 90
-        nvcc_flags?: "-O3"
-        # Set per host once a baseline exists. 0 disables the check.
-        minimum_gpu_triad_gbs?: 0
-        # Preamble for the purged GPU build/run (the purge drops the MODULEPATH
-        # that modulefiles set up). Default ':' is a no-op so hosts whose module
-        # env already exposes the GPU modules work without a preamble; starlight
-        # overrides this with the module path.
-        gpu_preamble?: [":"]
+        nvcc_flags?: "-O3"  # Extra CUDA compiler flags.
+        minimum_gpu_triad_gbs?: 0  # Per-GPU Triad floor in GB/s. 0 disables the check.
+        gpu_preamble?: [":"]  # Sets module paths that survive the GPU module purge.
 
     schedule:
-        # One Slurm job covers all nodes and all of their GPUs; STREAM runs
-        # once per GPU as its own job step (see run.cmds).
         partition: "{{gpu_partition}}"
         nodes: 1
         tasks_per_node: "{{gpus_per_node}}"
-        # sbatch_extra comes from the host (suites/stream/hosts.yaml): both
-        # LANL systems set [] (single-tenant; steps pin GPUs via
-        # CUDA_VISIBLE_DEVICES).
 
     build:
-        # Replaces the host preamble. The purge drops whatever MODULEPATH
-        # modulefiles added, but not raw 'module use' paths, so the preamble
-        # adds /pe/configs; 'pe' is then the first entry in gpu_modules, and
-        # its MODULEPATH additions make gcc/cudatoolkit loadable (verified
-        # 2026-12-15).
         preamble: "{{gpu_preamble.*}}"
         purge_modules: true
         modules: "{{gpu_modules.*}}"
@@ -244,24 +191,15 @@ gpu:
             - "[ -x stream_cu.exe ] || exit 1"
 
     run:
-        # Same environment as the build (see build preamble note).
         preamble: "{{gpu_preamble.*}}"
         purge_modules: true
         modules: "{{gpu_modules.*}}"
-        # STREAM prints nothing until exit; the default 300 s inactivity
-        # timeout (counted from run.log's mtime, i.e. kickoff) would kill the
-        # run mid-execution.
         timeout: 600
 
         cmds:
             - "echo GPUS_PER_NODE={{gpus_per_node}}"
             - "echo STREAM_ARRAY_SIZE={{gpu_stream_array_size}}"
             - "echo NTIMES={{ntimes}}"
-            # One step per GPU, all launched by pavilion in a single srun
-            # (sched.test_cmd = srun with the allocation's node list and the
-            # tasks_per_node x nodes task count). Each task pins itself to the
-            # GPU matching its node-local task id (0..gpus_per_node-1) and
-            # writes <node>_gpu<N>.stream.out.
             - "{{sched.test_cmd}} bash -c 'CUDA_VISIBLE_DEVICES=$SLURM_LOCALID exec ./stream_cu.exe &> $(hostname)_gpu${SLURM_LOCALID}.stream.out'"
 
     result_parse:

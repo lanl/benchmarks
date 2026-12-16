@@ -1,39 +1,16 @@
-# Host-level schedule for the GPU test: the test itself defines no
-# schedule.slurm.sbatch_extra (a static value would beat this overlay, and an
-# overlay can't empty a test's list), so each host sets its own here. Both
-# systems are single-tenant, so neither reserves GPUs; each GPU step pins
-# itself via CUDA_VISIBLE_DEVICES=$SLURM_LOCALID.
 venadito:
-    schedule:
-        slurm:
-            sbatch_extra: []
-
     variables:
-        # futurepe replaces the whole module environment, so it is loaded only
-        # by the CPU test (via cpu_preamble); the GPU test must not load it.
+        # Only the CPU test loads futurepe, which hides CUDA modules.
         cpu_preamble:
             - "module reset"
             - "module load futurepe"
         compiler:
             - {name: "gcc", version: "15.2.0"}
-        # 238 GiB node memory; 3 arrays * 8 bytes * 6.0e9 = 144 GB (~60% of memory)
         stream_array_size: 6000000000
         ntimes: 10
-        # (cores is a machine fact: see hosts/venadito.yaml)
-        # 10 runs (s5-s14): triad min 857.0 / median 868.8 / max 899.9 GB/s, std dev 13.3.
-        # Threshold set at 837 (about 5% below the first run, 881.1).
-        minimum_triad_gbs: 837
-
-        # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores).
-        # gpus_per_node and gpu_cc are in hosts/venadito.yaml.
-        # Single-tenant nodes: no gres reservation (host-level schedule
-        # above); steps pin each GPU via CUDA_VISIBLE_DEVICES.
-        # 97871 MiB per GPU; 3 arrays * 8 bytes * 2.565e9 = 61.6 GB (~60% of GPU memory)
+        minimum_triad_gbs: 837  # CPU Triad baseline s5-s14 (min 857 GB/s).
         gpu_stream_array_size: 2565000000
-        # 1 run (s168.2, 2 nodes / 8 GPUs): triad min 3526.8 / avg 3532.9 / max 3538.5 GB/s.
-        # Threshold set at 3350 (about 5% below the minimum, 3526.8).
-        minimum_gpu_triad_gbs: 3350
-        # Steps pin each GPU by SLURM_LOCALID; no gres steps.
+        minimum_gpu_triad_gbs: 3350  # GPU Triad baseline s168.2 (min 3527 GB/s).
         gpu_modules:
             - cpe
             - PrgEnv-gnu
@@ -42,61 +19,22 @@ venadito:
 
 starlight:
     variables:
-        # 'module use /pe/configs' + 'module load pe' prepend the PE paths;
-        # the CPU test's plain `preamble` replaces the host preamble, so this
-        # is what makes gcc visible to it.
+        # The CPU preamble replaces the host preamble and loads pe itself.
         cpu_preamble:
             - "module use /pe/configs"
             - "module load pe"
         compiler:
             - {name: "gcc", version: "16.2.0"}
-        # (cores is a machine fact: 2x 88-core sockets, 176 physical, chosen
-        # after SMT2 measured slower -- see hosts/starlight.yaml)
-        # 1.29 TiB node memory; 3 arrays * 8 bytes * 3.5e10 = 840 GB (~60% of memory)
         stream_array_size: 35000000000
         ntimes: 10
-        # Triad history (GB/s): s13.1 1565.12 (2026-12-15, x5207c0s3b0n0, 1 node); s17.1
-        # min/avg/max 1564.43/1566.04/1567.47 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes;
-        # s1/s2 busy with other work). Threshold set at 1486 (~5.0% below the slowest
-        # observed) per user decision 2026-12-15.
-        minimum_triad_gbs: 1486
-
-        # GPU test (gpu partition: 4x NVIDIA VR NVL72, ~280 GiB each; cc 10.7).
-        # gpus_per_node and gpu_cc are in hosts/starlight.yaml.
-        # 286524 MiB per GPU; 3 arrays * 8 bytes * 7.5e9 = 180 GB (~60% of GPU memory)
+        minimum_triad_gbs: 1486  # CPU Triad baseline s17.1 (min 1564 GB/s).
         gpu_stream_array_size: 7500000000
-        # The GPU build/run purges the module environment first. Raw
-        # 'module use' paths survive the purge but module loads do not, so the
-        # preamble adds just /pe/configs; 'pe' is the first entry in
-        # gpu_modules and its MODULEPATH additions make the rest loadable
-        # (verified 2026-12-15: purge; module load pe; module load
-        # gcc/16.2.0 cudatoolkit/13.5.1; nvcc builds -arch=sm_107).
+        # After the GPU module purge, this path lets gpu_modules load pe first.
         gpu_preamble:
             - "module use /pe/configs"
-        # 'pe' sets up the PE module paths; gcc/16.2.0 is the compiler,
-        # cudatoolkit/13.5.1 provides nvcc (verified building -arch=sm_107,
-        # 2026-12-15).
         gpu_modules:
             - pe
             - gcc/16.2.0
             - cudatoolkit/13.5.1
-        # NB: starlight's slurm has no GPU gres (GresTypes=null; the gpu
-        # partition declares TRES cpu/mem/node only), so the batch job makes
-        # no GPU reservation (host-level schedule below empties sbatch_extra)
-        # and each step pins its GPU via CUDA_VISIBLE_DEVICES=$SLURM_LOCALID
-        # (matching the <node>_gpu<N>.stream.out naming).
-        # GPU Triad history (GB/s, per GPU): s16.1 min/avg/max 8262.20/8264.55/8266.72
-        # (2026-12-15, x5207c0s2b0n0, 1 node x 4 GPUs); s18.1 min/avg/max
-        # 8259.48/8265.82/8269.80 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes x 4 GPUs;
-        # s1/s2 busy with other work); s21.1 min/avg/max 8260.66/8265.80/8269.80
-        # (2026-12-15, x5207c0s[2-17]b0n0, 16 nodes x 4 GPUs, combined stream.gpu).
-        # Threshold set at 7846 (~5.0% below the slowest observed GPU) per user
-        # decision 2026-12-15.
+        # GPU Triad min 8259 GB/s (s18.1), 8261 GB/s with this launcher (s21.1).
         minimum_gpu_triad_gbs: 7846
-        # Starlight's slurm has no gres: steps pin each GPU via
-        # CUDA_VISIBLE_DEVICES=$SLURM_LOCALID.
-    # Host-level schedule (see the venadito note at the top of this file):
-    # no GPU gres on starlight's slurm, so the batch job requests none.
-    schedule:
-        slurm:
-            sbatch_extra: []
