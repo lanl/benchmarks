@@ -96,8 +96,10 @@ starlight:
         # GPU Triad history (GB/s, per GPU): s16.1 min/avg/max 8262.20/8264.55/8266.72
         # (2026-12-15, x5207c0s2b0n0, 1 node x 4 GPUs); s18.1 min/avg/max
         # 8259.48/8265.82/8269.80 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes x 4 GPUs;
-        # s1/s2 busy with other work). Threshold set at 7846 (~5.0% below the slowest
-        # observed GPU) per user decision 2026-12-15.
+        # s1/s2 busy with other work); s21.1 min/avg/max 8260.66/8265.80/8269.80
+        # (2026-12-15, x5207c0s[2-17]b0n0, 16 nodes x 4 GPUs, combined stream.gpu).
+        # Threshold set at 7846 (~5.0% below the slowest observed GPU) per user
+        # decision 2026-12-15.
         minimum_gpu_triad_gbs: 7846
         # Starlight's slurm has no gres: steps pin each GPU via
         # CUDA_VISIBLE_DEVICES instead of --gpus-per-task.
