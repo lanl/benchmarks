@@ -1,8 +1,8 @@
 # Host-level schedule for the GPU test: the test itself defines no
 # schedule.slurm.sbatch_extra (a static value would beat this overlay, and an
 # overlay can't empty a test's list), so each host sets its own here. Both
-# systems are single-tenant, so neither reserves GPUs; each step pins its GPU
-# via CUDA_VISIBLE_DEVICES (${gpu} = the loop counter).
+# systems are single-tenant, so neither reserves GPUs; each GPU step pins
+# itself via CUDA_VISIBLE_DEVICES=$SLURM_LOCALID.
 venadito:
     schedule:
         slurm:
@@ -33,11 +33,7 @@ venadito:
         # 1 run (s168.2, 2 nodes / 8 GPUs): triad min 3526.8 / avg 3532.9 / max 3538.5 GB/s.
         # Threshold set at 3350 (about 5% below the minimum, 3526.8).
         minimum_gpu_triad_gbs: 3350
-        # Single-tenant: pin each step to its GPU via CUDA_VISIBLE_DEVICES
-        # (no gres steps). Matches s194 (PASS, triad avg 3537.2 GB/s).
-        # (gpu_srun_opts, not srun_opts: host variables are suite-global.)
-        gpu_srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
-        gpu_device_pin: "env CUDA_VISIBLE_DEVICES=${gpu}"
+        # Steps pin each GPU by SLURM_LOCALID; no gres steps.
         gpu_modules:
             - cpe
             - PrgEnv-gnu
@@ -56,8 +52,8 @@ starlight:
             - {name: "gcc", version: "16.2.0"}
         # Olympus: 2x 88-core sockets, SMT2 (352 CPUs). 176 physical cores chosen
         # (user decision 2026-12-15): venadito practice is one thread per physical
-        # core (144), and the suite default srun_opts (--hint=nomultithread) only
-        # matches a physical-core allocation. SMT2 measured slower (s13.1 1565.1 vs
+        # core (144), and --hint=nomultithread matches a physical-core allocation.
+        # SMT2 measured slower (s13.1 1565.1 vs
         # s15.1 1524.5 GB/s, 2026-12-15); the cpu_smt2 comparison variant was
         # removed afterwards.
         cores: 176
@@ -74,25 +70,26 @@ starlight:
         # gpus_per_node, cpus_per_gpu and gpu_cc are in hosts/starlight.yaml.
         # 286524 MiB per GPU; 3 arrays * 8 bytes * 7.5e9 = 180 GB (~60% of GPU memory)
         gpu_stream_array_size: 7500000000
-        # 'module purge' in the GPU build/run drops the MODULEPATH that
-        # 'module load pe' sets up, so the module locations are provided
-        # directly by gpu_preamble (plain paths, not module loads). Verified
-        # from the sandbox 2026-12-15: after purge, only these paths resolve
-        # gcc/16.2.0 and cudatoolkit/13.5.1.
+        # The GPU build/run purges the module environment first. Raw
+        # 'module use' paths survive the purge but module loads do not, so the
+        # preamble adds just /pe/configs; 'pe' is the first entry in
+        # gpu_modules and its MODULEPATH additions make the rest loadable
+        # (verified 2026-12-15: purge; module load pe; module load
+        # gcc/16.2.0 cudatoolkit/13.5.1; nvcc builds -arch=sm_107).
         gpu_preamble:
-            - "module use /pe/gnu/16.2.0/modules/gcc/15.2.0"
-            - "module use /pe/cudatoolkit/13.5.1/modules/Core"
-        # Self-contained set for the purged environment. cudatoolkit/13.5.1
-        # provides nvcc (verified building -arch=sm_107, 2026-12-15).
+            - "module use /pe/configs"
+        # 'pe' sets up the PE module paths; gcc/16.2.0 is the compiler,
+        # cudatoolkit/13.5.1 provides nvcc (verified building -arch=sm_107,
+        # 2026-12-15).
         gpu_modules:
+            - pe
             - gcc/16.2.0
             - cudatoolkit/13.5.1
         # NB: starlight's slurm has no GPU gres (GresTypes=null; the gpu
         # partition declares TRES cpu/mem/node only), so the batch job makes
         # no GPU reservation (host-level schedule below empties sbatch_extra)
-        # and the steps pin each GPU via CUDA_VISIBLE_DEVICES instead of
-        # --gpus-per-task (${gpu} = the loop counter, matching the
-        # <node>_gpu<N>.stream.out naming).
+        # and each step pins its GPU via CUDA_VISIBLE_DEVICES=$SLURM_LOCALID
+        # (matching the <node>_gpu<N>.stream.out naming).
         # GPU Triad history (GB/s, per GPU): s16.1 min/avg/max 8262.20/8264.55/8266.72
         # (2026-12-15, x5207c0s2b0n0, 1 node x 4 GPUs); s18.1 min/avg/max
         # 8259.48/8265.82/8269.80 (2026-12-15, x5207c0s[3-18]b0n0, 16 nodes x 4 GPUs;
@@ -102,11 +99,7 @@ starlight:
         # decision 2026-12-15.
         minimum_gpu_triad_gbs: 7846
         # Starlight's slurm has no gres: steps pin each GPU via
-        # CUDA_VISIBLE_DEVICES instead of --gpus-per-task.
-        # (gpu_srun_opts, not srun_opts: host variables are suite-global.)
-        gpu_srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
-        gpu_device_pin: "env CUDA_VISIBLE_DEVICES=${gpu}"
-
+        # CUDA_VISIBLE_DEVICES=$SLURM_LOCALID.
     # Host-level schedule (see the venadito note at the top of this file):
     # no GPU gres on starlight's slurm, so the batch job requests none.
     schedule:
