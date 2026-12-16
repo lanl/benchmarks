@@ -1,16 +1,15 @@
 venadito:
     variables:
+        # Select futurepe before loading GCC.
         sat_preamble:
             - "module reset"
             - "module load futurepe"
         compiler:
             - {name: "gcc", version: "15.2.0"}
-        mem_pct: 80
-        minimum_mb_s: 456000
+        minimum_mb_s: 456000  # Per-node Memory Copy floor in MB/s.
 
 starlight:
     variables:
         compiler:
             - {name: "gcc", version: "16.2.0"}
-        mem_pct: 80
         minimum_mb_s: 70000  # Memory Copy baseline s12.1 (min 73686 MB/s).
