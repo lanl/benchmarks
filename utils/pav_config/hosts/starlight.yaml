@@ -2,32 +2,40 @@
 # Nodes (gpu partition): 2x 88-core NVIDIA Olympus (aarch64, SMT2 = 352 CPUs),
 #   1350000 MB (~1.29 TiB) RAM, 4x NVIDIA VR NVL72 GPUs (286524 MiB, compute capability 10.7).
 # Front end (fe partition): 144 CPUs, ~475 GiB RAM (MemTotal: 497883136 kB).
+#
+# The global config carries machine facts and derived values that more than
+# one suite needs. Derived values are written out literally (pavilion
+# variables can't do arithmetic) with the formula in a comment.
 variables:
-  gpu_partition: gpu
-  # compute_cap 10.7 -> sm_107
-  gpu_cc: 107
+  # --- machine facts (per node) ---
+  sockets: 2
+  cores_per_socket: 88        # physical cores per socket
+  smt_per_core: 2             # hardware threads per core (1 = no SMT)
   gpus_per_node: 4
-  # 352 Slurm CPUs (SMT2) / 4 GPUs. This is 44 physical cores per GPU.
-  cpus_per_gpu: 88
+  gpu_partition: gpu
+  gpu_cc: 107                 # compute_cap 10.7 -> sm_107
 
-  # No scratch filesystem yet. Add a 'scratch' entry here once there is one.
+  # --- derived (formula in comment) ---
+  cores: 176                  # = sockets * cores_per_socket (physical).
+                              # SMT2 measured slower for stream.cpu:
+                              # s15.1 1524.5 GB/s vs ~1565 GB/s (2026-12-15).
+  cores_per_gpu: 44           # = cores / gpus_per_node (physical). Not consumed
+                              # yet; reserved for NUMA-bound GPU steps / gres hosts.
 
-  # Module environment (finalized 2026-12-13): 'module use /pe/configs' then
-  # 'module load pe' makes these visible - gcc/16.2.0 (default), nvhpc/26.11,
-  # llvm/23.1.2, cudatoolkit/13.5.1, python/3.14.10, rust/1.97.1, ml/26.12,
-  # basetools/26.12. MPI is mvapich/4.1 (provided by nvhpc/26.11).
-  # Suites load their own compiler modules.
+  # Module environment: 'module load pe' works on starlight as-is (no
+  # 'module use' needed). Suites load their own compiler modules. The pe
+  # provides: gcc/16.2.0 (default), nvhpc/26.11, llvm/23.1.2, cudatoolkit/13.5.1,
+  # python/3.14.10, rust/1.97.1, ml/26.12, basetools/26.12.
+  # MPI is mvapich/4.1 (provided by nvhpc/26.11).
 
 build:
   specificity: '{{sys_name}}'
   # Make the 'pe' module (and the compilers it provides) visible.
   preamble:
-    - "module use /pe/configs"
     - "module load pe"
 
 run:
   preamble:
-    - "module use /pe/configs"
     - "module load pe"
 
 scheduler: slurm

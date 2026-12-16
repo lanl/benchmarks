@@ -19,13 +19,13 @@ venadito:
         # 238 GiB node memory; 3 arrays * 8 bytes * 6.0e9 = 144 GB (~60% of memory)
         stream_array_size: 6000000000
         ntimes: 10
-        cores: 144
+        # (cores is a machine fact: see hosts/venadito.yaml)
         # 10 runs (s5-s14): triad min 857.0 / median 868.8 / max 899.9 GB/s, std dev 13.3.
         # Threshold set at 837 (about 5% below the first run, 881.1).
         minimum_triad_gbs: 837
 
         # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores).
-        # gpus_per_node and cpus_per_gpu are in hosts/venadito.yaml.
+        # gpus_per_node and gpu_cc are in hosts/venadito.yaml.
         # Single-tenant nodes: no gres reservation (host-level schedule
         # above); steps pin each GPU via CUDA_VISIBLE_DEVICES.
         # 97871 MiB per GPU; 3 arrays * 8 bytes * 2.565e9 = 61.6 GB (~60% of GPU memory)
@@ -50,13 +50,8 @@ starlight:
             - "module load pe"
         compiler:
             - {name: "gcc", version: "16.2.0"}
-        # Olympus: 2x 88-core sockets, SMT2 (352 CPUs). 176 physical cores chosen
-        # (user decision 2026-12-15): venadito practice is one thread per physical
-        # core (144), and --hint=nomultithread matches a physical-core allocation.
-        # SMT2 measured slower (s13.1 1565.1 vs
-        # s15.1 1524.5 GB/s, 2026-12-15); the cpu_smt2 comparison variant was
-        # removed afterwards.
-        cores: 176
+        # (cores is a machine fact: 2x 88-core sockets, 176 physical, chosen
+        # after SMT2 measured slower -- see hosts/starlight.yaml)
         # 1.29 TiB node memory; 3 arrays * 8 bytes * 3.5e10 = 840 GB (~60% of memory)
         stream_array_size: 35000000000
         ntimes: 10
@@ -67,7 +62,7 @@ starlight:
         minimum_triad_gbs: 1486
 
         # GPU test (gpu partition: 4x NVIDIA VR NVL72, ~280 GiB each; cc 10.7).
-        # gpus_per_node, cpus_per_gpu and gpu_cc are in hosts/starlight.yaml.
+        # gpus_per_node and gpu_cc are in hosts/starlight.yaml.
         # 286524 MiB per GPU; 3 arrays * 8 bytes * 7.5e9 = 180 GB (~60% of GPU memory)
         gpu_stream_array_size: 7500000000
         # The GPU build/run purges the module environment first. Raw

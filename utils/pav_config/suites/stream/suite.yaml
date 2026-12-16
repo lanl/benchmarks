@@ -191,7 +191,8 @@ gpu:
           git submodule update --init utils/pav_config/suites/stream/src_gpu
 
         Host knobs (set in hosts.yaml, not suite.yaml): gpu_modules,
-        gpus_per_node, cpus_per_gpu, gpu_stream_array_size, gpu_cc, nvcc_flags,
+        gpus_per_node, cores_per_gpu (machine fact, unused for now),
+        gpu_stream_array_size, gpu_cc, nvcc_flags,
         gpu_preamble and the batch-job reservation
         itself: this test deliberately defines no `schedule.slurm.sbatch_extra`
         so each host can set its own under `schedule:` (a test-level static
@@ -208,7 +209,6 @@ gpu:
         gpu_stream_array_size?: 100000000
         ntimes?: 10
         gpus_per_node?: 1
-        cpus_per_gpu?: 1
         gpu_cc?: 90
         nvcc_flags?: "-O3"
         # Set per host once a baseline exists. 0 disables the check.
