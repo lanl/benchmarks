@@ -194,14 +194,14 @@ gpu:
 
         Host knobs (set in hosts.yaml, not suite.yaml): gpu_modules,
         gpus_per_node, cpus_per_gpu, gpu_stream_array_size, gpu_cc, nvcc_flags,
-        gpu_preamble, srun_opts, gpu_device_pin and the batch-job reservation
+        gpu_preamble, gpu_srun_opts, gpu_device_pin and the batch-job reservation
         itself: this test deliberately defines no `schedule.slurm.sbatch_extra`
         so each host can set its own under `schedule:` (a test-level static
         value would beat the host overlay, and a host cannot empty a test's
         list). Hosts must therefore set `schedule.slurm.sbatch_extra`
         themselves — [] on both LANL systems (pinning; single-tenant) or
         ["--gpus-per-node={{gpus_per_node}}"] on a gres system that wants an
-        allocation (then srun_opts should carry --gpus-per-task=1).
+        allocation (then gpu_srun_opts should carry --gpus-per-task=1).
         Loading futurepe replaces the whole module environment and hides the
         CUDA modules, so the gpu test must not load it.
 
@@ -218,7 +218,10 @@ gpu:
         # launching on a large allocation doesn't swamp slurmctld.
         step_stagger?: 20
         wait_time?: 1
-        srun_opts?: "--exact --gpus-per-task=1 --cpus-per-task={{cpus_per_gpu}}"
+        # GPU-step options (not 'srun_opts': host-level variables are visible to
+        # every test in the suite, so a host setting srun_opts would clobber the
+        # CPU test's allocation too).
+        gpu_srun_opts?: "--exact --gpus-per-task=1 --cpus-per-task={{cpus_per_gpu}}"
         # Preamble for the purged GPU build/run (the purge drops the MODULEPATH
         # that modulefiles set up). Default ':' is a no-op so hosts whose module
         # env already exposes the GPU modules work without a preamble; starlight
@@ -271,7 +274,7 @@ gpu:
             - "do"
             - "  for gpu in $(seq 0 $(({{gpus_per_node}} - 1)))"
             - "  do"
-            - "    srun -N1 -n1 -w $node {{srun_opts}} {{gpu_device_pin}} ./stream_cu.exe &> ${node}_gpu${gpu}.stream.out &"
+            - "    srun -N1 -n1 -w $node {{gpu_srun_opts}} {{gpu_device_pin}} ./stream_cu.exe &> ${node}_gpu${gpu}.stream.out &"
             - "    count=$((count + 1))"
             - "    if [ $((count % {{step_stagger}})) -eq 0 ]; then sleep {{wait_time}}; fi"
             - "  done"

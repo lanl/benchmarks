@@ -35,7 +35,8 @@ venadito:
         minimum_gpu_triad_gbs: 3350
         # Single-tenant: pin each step to its GPU via CUDA_VISIBLE_DEVICES
         # (no gres steps). Matches s194 (PASS, triad avg 3537.2 GB/s).
-        srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
+        # (gpu_srun_opts, not srun_opts: host variables are suite-global.)
+        gpu_srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
         gpu_device_pin: "env CUDA_VISIBLE_DEVICES=${gpu}"
         gpu_modules:
             - cpe
@@ -100,7 +101,8 @@ starlight:
         minimum_gpu_triad_gbs: 7846
         # Starlight's slurm has no gres: steps pin each GPU via
         # CUDA_VISIBLE_DEVICES instead of --gpus-per-task.
-        srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
+        # (gpu_srun_opts, not srun_opts: host variables are suite-global.)
+        gpu_srun_opts: "--exact --cpus-per-task={{cpus_per_gpu}}"
         gpu_device_pin: "env CUDA_VISIBLE_DEVICES=${gpu}"
 
     # Host-level schedule (see the venadito note at the top of this file):
