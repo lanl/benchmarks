@@ -1,9 +1,10 @@
 variables:
-  gpu_partition: gpu
-  gpu_cc: 90
-  # gpu partition: 4x NVIDIA GH200 120GB and 288 cores per node
-  gpus_per_node: 4
-  cpus_per_gpu: 72
+  cores: 144             # Physical cores per standard node.
+  smt_per_core: 1        # Hardware threads per core.
+  gpus_per_node: 4       # GPUs per GPU node.
+  cores_per_gpu: 72      # Physical cores per GPU on the GPU partition.
+  gpu_partition: gpu     # Slurm partition for GPU jobs.
+  gpu_cc: 90             # CUDA architecture (sm_90).
 
 scheduler: slurm
 
