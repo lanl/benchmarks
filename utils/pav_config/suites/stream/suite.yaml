@@ -97,6 +97,7 @@ cpu:
             srun_extra:
                 - "--cpus-per-task={{cores}}"
                 - "--hint=nomultithread"
+                - "--mem-bind=local"
 
     build:
         preamble: "{{cpu_preamble.*}}"
