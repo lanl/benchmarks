@@ -24,7 +24,7 @@
 	path = utils/pav_config/suites/spatter/src
 	url = git@github.com:lanl/spatter.git
 [submodule "parthenon-gpu"]
-	path = parthenon-gpu
+	path = utils/pav_config/suites/parthenon-gpu/src
 	url = git@github.com:parthenon-hpc-lab/parthenon.git
 [submodule "parthenon-cpu"]
 	path = parthenon-cpu
