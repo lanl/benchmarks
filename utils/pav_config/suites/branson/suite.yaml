@@ -29,7 +29,7 @@ _base:
     schedule:
         nodes: 1
         share_allocation: false
-        time_limit: 20
+        time_limit: 1  # Pavilion uses hours.
         slurm:
             srun_extra: '{{mpi_srun_options.*}}'
 
