@@ -1,7 +1,20 @@
 starlight:
     variables:
-        branson_compiler: gcc/16.2.0
-        branson_mpi: hpcx/2.52
-        branson_cmake: cmake/4.5.1
-        branson_cuda: cudatoolkit/13.5.1
-        branson_slurm_mpi: pmix_v5
+        cpu_modules: [pe, gcc/16.2.0, hpcx/2.52, cmake/4.5.1]
+        gpu_modules: [pe, gcc/16.2.0, hpcx/2.52, cmake/4.5.1, cudatoolkit/13.5.1]
+        mpi_srun_options: ['--mpi=pmix_v5', '--cpu-bind=cores']
+    run:
+        env:
+            # The current memlock limit prevents UCX from initializing RDMA.
+            UCX_TLS: 'sm,self'
+
+venadito:
+    variables:
+        cpu_preamble:
+            - 'module reset'
+            - 'module load futurepe'
+        cpu_modules: [gcc/15.2.0, cray-mpich, cmake]
+        # futurepe hides the CUDA modules.
+        gpu_modules: [cpe, PrgEnv-gnu, gcc, cray-mpich, cmake, cudatoolkit]
+        branson_cc: cc
+        branson_cxx: CC
