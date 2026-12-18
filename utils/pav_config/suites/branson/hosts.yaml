@@ -13,8 +13,13 @@ venadito:
         cpu_preamble:
             - 'module reset'
             - 'module load futurepe'
-        cpu_modules: [gcc/15.2.0, cray-mpich, cmake]
-        # futurepe hides the CUDA modules.
-        gpu_modules: [cpe, PrgEnv-gnu, gcc, cray-mpich, cmake, cudatoolkit]
-        branson_cc: cc
-        branson_cxx: CC
+        cpu_modules: [gcc/15.2.0, hpcx/2.52, cmake/3.31.12]
+        # Use the current programming environment for CUDA.
+        gpu_modules:
+            - cpe
+            - PrgEnv-gnu
+            - gcc/15.2.0
+            - openmpi/5.0.9-gcc-15.2.0
+            - cmake/3.31.6
+            - cudatoolkit
+        mpi_srun_options: ['--mpi=pmix', '--cpu-bind=cores']

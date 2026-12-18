@@ -17,8 +17,6 @@ _base:
         cpu_preamble?: ['module purge']
         cpu_modules?: [gcc, cmake]
         gpu_modules?: [gcc, cmake, cudatoolkit]
-        branson_cc?: gcc
-        branson_cxx?: g++
         mpi_srun_options?: ['--cpu-bind=cores']
         # GPU-only CMake configuration flags, empty for the CPU build.
         branson_cmake_flags: ''
@@ -36,8 +34,8 @@ _base:
         extra_files:
             - fixed-width-integer-includes.patch
         env:
-            CC: '{{branson_cc}}'
-            CXX: '{{branson_cxx}}'
+            CC: gcc
+            CXX: g++
         prepend_cmds:
             # GCC 16 no longer supplies these integer types through other headers.
             - 'patch --batch --forward -p1 < fixed-width-integer-includes.patch'
