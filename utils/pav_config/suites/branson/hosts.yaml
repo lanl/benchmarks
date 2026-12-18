@@ -1,0 +1,7 @@
+starlight:
+    variables:
+        branson_compiler: gcc/16.2.0
+        branson_mpi: hpcx/2.52
+        branson_cmake: cmake/4.5.1
+        branson_cuda: cudatoolkit/13.5.1
+        branson_slurm_mpi: pmix_v5

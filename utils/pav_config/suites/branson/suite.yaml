@@ -357,3 +357,152 @@ ats5_cts:
 
     result_evaluate:
         mphotons_per_second: '{{nphotons}}/total_transport'
+
+_starlight:
+    maintainer:
+        name: Chris DeJager
+        email: dejager@lanl.gov
+    subtitle: '{{branson_compiler}}, {{branson_mpi}}'
+    doc: |
+        Run the pinned Branson source on the 30-group replicated 3D hohlraum
+        with one thread per rank. The run checks that the MPI step exited
+        successfully and produced exactly one timing summary. The figure of
+        merit is in photons per second. The final radiation and material
+        conservation residuals are recorded for inspection.
+
+        These single-node runs use shared-memory UCX transports because
+        Starlight's locked-memory limit prevents UCX from initializing RDMA.
+
+    only_if:
+        '{{sys_name}}': [starlight]
+
+    variables:
+        # Defaults let Pavilion resolve the suite on other hosts before skipping it.
+        branson_compiler?: gcc
+        branson_mpi?: openmpi
+        branson_cmake?: cmake
+        branson_cuda?: cudatoolkit
+        # GPU-only CMake configuration flags, empty for the CPU build.
+        branson_cmake_flags: ''
+        # Slurm MPI plugin compatible with the MPI module.
+        branson_slurm_mpi?: pmix
+
+    scheduler: slurm
+    schedule:
+        nodes: 1
+        share_allocation: false
+        time_limit: 20
+        slurm:
+            srun_extra:
+                - '--mpi={{branson_slurm_mpi}}'
+                - '--cpu-bind=cores'
+
+    build:
+        source_path: src
+        purge_modules: true
+        modules:
+            - pe
+            - '{{branson_compiler}}'
+            - '{{branson_mpi}}'
+            - '{{branson_cmake}}'
+        env:
+            CC: gcc
+            CXX: g++
+        cmds:
+            # The bundled pugixml declares CMake 3.4, below CMake 4's policy floor.
+            - >-
+              cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DN_GROUPS=30
+              -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 {{branson_cmake_flags}}
+            - 'cmake --build build --parallel 8'
+
+    run:
+        purge_modules: true
+        modules:
+            - pe
+            - '{{branson_compiler}}'
+            - '{{branson_mpi}}'
+        env:
+            UCX_TLS: 'sm,self'
+        timeout: 600
+
+    result_parse:
+        regex:
+            timing_summaries:
+                regex: '^Total transport:'
+                match_select: all
+                action: count
+            total_transport:
+                regex: '^Total transport: (\S+)'
+            photons_per_second:
+                regex: '^Photons Per Second \(FOM\): (\S+)'
+            radiation_conservation:
+                regex: '^Radiation conservation: (\S+)'
+                match_select: last
+            material_conservation:
+                regex: '^Material conservation: (\S+)'
+                match_select: last
+
+    result_evaluate:
+        result: 'return_value == 0 and timing_summaries == 1'
+
+starlight_cpu:
+    inherits_from: _starlight
+    summary: Branson single-node CPU smoke test on Starlight with two MPI ranks
+
+    schedule:
+        tasks_per_node: 2
+
+    build:
+        prepend_cmds:
+            # Branson selects a CUDA build when any of these variables is set.
+            - 'unset CUDADIR CUDACXX CUDA_HOME'
+        cmds+:
+            - >-
+              sed 's|<use_gpu_transporter>TRUE</use_gpu_transporter>|<use_gpu_transporter>FALSE</use_gpu_transporter>|'
+              inputs/3D_hohlraum_single_node.xml > hohlraum_cpu.xml
+
+    run:
+        cmds:
+            - '{{sched.test_cmd}} ./build/BRANSON hohlraum_cpu.xml'
+
+starlight_gpu:
+    inherits_from: _starlight
+    summary: Branson single-node GPU smoke test on Starlight with one MPI rank per GPU
+
+    variables:
+        # Defaults let Pavilion resolve the test on hosts where it will be skipped.
+        gpu_cc?: 107
+        gpus_per_node?: 4
+        gpu_partition?: gpu
+        branson_cmake_flags: '-DCMAKE_CUDA_ARCHITECTURES={{gpu_cc}}'
+
+    schedule:
+        partition: '{{gpu_partition}}'
+        tasks_per_node: '{{gpus_per_node}}'
+
+    build:
+        modules+:
+            - '{{branson_cuda}}'
+        extra_files:
+            - cuda-architecture.patch
+        prepend_cmds:
+            # Apply the CUDA architecture to Pavilion's private source copy.
+            - 'patch --batch --forward -p1 < cuda-architecture.patch'
+            - 'export CUDACXX="$(command -v nvcc)"'
+
+    run:
+        modules+:
+            - '{{branson_cuda}}'
+        cmds:
+            # Each rank sees all devices. Branson selects the device by rank.
+            - '{{sched.test_cmd}} ./build/BRANSON inputs/3D_hohlraum_single_node.xml'
+
+    result_parse:
+        regex:
+            gpu_devices_reporting:
+                regex: '^rank: \d+, device: (\d+) bus id:'
+                match_select: uniq
+                action: count
+
+    result_evaluate:
+        result: 'return_value == 0 and timing_summaries == 1 and gpu_devices_reporting == {{gpus_per_node}}'
