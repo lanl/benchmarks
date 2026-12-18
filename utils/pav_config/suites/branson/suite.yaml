@@ -8,8 +8,24 @@ _base:
         uses one rank per GPU and checks that every GPU was selected. Both
         tests require one completed timing summary and record photons per
         second and the final radiation and material conservation residuals.
-        Set variables.photons on the Pavilion command line to change the
-        requested global photon count per timestep (default 10 million).
+        Set schedule.nodes and schedule.tasks_per_node for node and rank
+        counts. For GPU runs, choose up to one rank per visible GPU.
+        Set variables.photons for the global photon count per timestep
+        and variables.seed for the random seed. Choose a bundled XML file
+        with variables.input_deck. The default is the single-node hohlraum.
+        Size the workload for the target memory footprint with photons.
+
+        Single-node builds skip METIS. Set variables.metis=ON with METIS
+        available for the multi-node particle-passing hohlraum. Multi-node
+        launches also require an inter-node MPI transport. The Starlight
+        default UCX settings are for shared memory on one node.
+
+        Set radiation_tolerance and material_tolerance for relative checks
+        on every timestep. Radiation is normalized by emission plus source
+        energy and material by post-step material energy. Zero records the
+        maximum relative errors without enforcing a limit. Selecting
+        marshak_wave_replicated.xml checks both temperature columns at
+        timestep 100 against the documented 3% tolerance.
 
     only_if:
         '{{sys_name}}': [starlight, venadito]
@@ -21,7 +37,12 @@ _base:
         gpu_modules?: [gcc, cmake, cudatoolkit]
         mpi_srun_options?: ['--cpu-bind=cores']
         photons: 10000000
+        seed: 14706
+        input_deck: 3D_hohlraum_single_node.xml
         use_gpu_transporter: 'FALSE'
+        metis: 'OFF'
+        radiation_tolerance: 0
+        material_tolerance: 0
         # GPU-only CMake configuration flags, empty for the CPU build.
         branson_cmake_flags: ''
 
@@ -36,35 +57,51 @@ _base:
         source_path: src
         extra_files:
             - fixed-width-integer-includes.patch
+            - run_rules.py
         env:
             CC: gcc
             CXX: g++
+            BRANSON_METIS: '{{metis}}'
         prepend_cmds:
             # GCC 16 no longer supplies these integer types through other headers.
             - 'patch --batch --forward -p1 < fixed-width-integer-includes.patch'
         cmds:
+            - >-
+              case "${BRANSON_METIS^^}" in
+              ON|TRUE) metis_flag=-DCMAKE_REQUIRE_FIND_PACKAGE_METIS=ON ;;
+              OFF|FALSE) metis_flag=-DCMAKE_DISABLE_FIND_PACKAGE_METIS=ON ;;
+              *) echo "Branson metis must be ON or OFF." >&2; exit 2 ;;
+              esac
             # The bundled pugixml declares CMake 3.4, below CMake 4's policy floor.
             - >-
               cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DN_GROUPS=30
-              -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 {{branson_cmake_flags}}
+              -DBUILD_TESTING=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "$metis_flag"
+              {{branson_cmake_flags}}
             - 'cmake --build build --parallel 8'
 
     run:
         timeout: 900
         env:
             BRANSON_PHOTONS: '{{photons}}'
+            BRANSON_SEED: '{{seed}}'
+            BRANSON_INPUT: '{{input_deck}}'
+            BRANSON_GPU_TRANSPORT: '{{use_gpu_transporter}}'
+            BRANSON_METIS: '{{metis}}'
+            BRANSON_NODES: '{{sched.test_nodes}}'
+            BRANSON_TASKS_PER_NODE: '{{sched.tasks_per_node}}'
+            BRANSON_RADIATION_TOLERANCE: '{{radiation_tolerance}}'
+            BRANSON_MATERIAL_TOLERANCE: '{{material_tolerance}}'
         cmds:
-            - >-
-              case "$BRANSON_PHOTONS" in
-              ''|0*|*[!0-9]*) echo "Branson photons must be a positive integer." >&2; exit 2 ;;
-              esac
-            - >-
-              sed -e "s|<photons>[0-9][0-9]*</photons>|<photons>${BRANSON_PHOTONS}</photons>|"
-              -e 's|<use_gpu_transporter>TRUE</use_gpu_transporter>|<use_gpu_transporter>{{use_gpu_transporter}}</use_gpu_transporter>|'
-              inputs/3D_hohlraum_single_node.xml > branson-input.xml
+            - 'python3 run_rules.py prepare'
             - '{{sched.test_cmd}} ./build/BRANSON branson-input.xml'
+            - 'python3 run_rules.py check'
 
     result_parse:
+        constant:
+            input_deck:
+                const: '{{input_deck}}'
+            seed:
+                const: '{{seed}}'
         regex:
             photons:
                 regex: '^Run Parameters-- Photons: (\d+)'
@@ -82,6 +119,12 @@ _base:
             material_conservation:
                 regex: '^Material conservation: (\S+)'
                 match_select: last
+            max_relative_radiation_conservation:
+                regex: '^Branson max relative radiation conservation: (\S+)'
+            max_relative_material_conservation:
+                regex: '^Branson max relative material conservation: (\S+)'
+            marshak_max_relative_temperature_error:
+                regex: '^Branson Marshak wave max relative temperature error: (\S+)'
 
     result_evaluate:
         result: 'return_value == 0 and timing_summaries == 1'
@@ -140,6 +183,3 @@ gpu:
                 regex: '^rank: \d+, device: (\d+) bus id:'
                 match_select: uniq
                 action: count
-
-    result_evaluate:
-        result: 'return_value == 0 and timing_summaries == 1 and gpu_devices_reporting == {{gpus_per_node}}'
