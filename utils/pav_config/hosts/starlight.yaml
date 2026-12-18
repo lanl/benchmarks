@@ -1,0 +1,23 @@
+variables:
+  sockets: 2             # CPU sockets per node.
+  cores_per_socket: 88   # Physical cores per socket.
+  smt_per_core: 2        # Hardware threads per core.
+  cores: 176             # Physical cores per node.
+  gpus_per_node: 4       # GPUs per node.
+  cores_per_gpu: 44      # Physical cores per GPU.
+  gpu_partition: gpu     # Slurm partition for GPU jobs.
+  gpu_cc: 107            # CUDA architecture (sm_107).
+
+build:
+  specificity: '{{sys_name}}'
+  preamble:
+    - "module load pe"
+
+run:
+  preamble:
+    - "module load pe"
+
+scheduler: slurm
+
+schedule:
+  partition: gpu

@@ -1,29 +1,40 @@
 venadito:
     variables:
-        # futurepe replaces the whole module environment, so it is loaded only
-        # by the CPU test (via cpu_preamble); the GPU test must not load it.
+        # Only the CPU test loads futurepe, which hides CUDA modules.
         cpu_preamble:
             - "module reset"
             - "module load futurepe"
         compiler:
             - {name: "gcc", version: "15.2.0"}
-        # 238 GiB node memory; 3 arrays * 8 bytes * 6.0e9 = 144 GB (~60% of memory)
         stream_array_size: 6000000000
         ntimes: 10
-        cores: 144
-        # 10 runs (s5-s14): triad min 857.0 / median 868.8 / max 899.9 GB/s, std dev 13.3.
-        # Threshold set at 837 (about 5% below the first run, 881.1).
-        minimum_triad_gbs: 837
-
-        # GPU test (gpu partition: 4x NVIDIA GH200 120GB per node, 288 cores).
-        # gpus_per_node and cpus_per_gpu are in hosts/venadito.yaml.
-        # 97871 MiB per GPU; 3 arrays * 8 bytes * 2.565e9 = 61.6 GB (~60% of GPU memory)
+        minimum_triad_gbs: 837  # CPU Triad baseline s5-s14 (min 857 GB/s).
         gpu_stream_array_size: 2565000000
-        # 1 run (s168.2, 2 nodes / 8 GPUs): triad min 3526.8 / avg 3532.9 / max 3538.5 GB/s.
-        # Threshold set at 3350 (about 5% below the minimum, 3526.8).
-        minimum_gpu_triad_gbs: 3350
+        minimum_gpu_triad_gbs: 3350  # GPU Triad baseline s168.2 (min 3527 GB/s).
         gpu_modules:
             - cpe
             - PrgEnv-gnu
             - gcc
             - cudatoolkit
+
+starlight:
+    variables:
+        # The CPU preamble replaces the host preamble and loads pe itself.
+        cpu_preamble:
+            - "module use /pe/configs"
+            - "module load pe"
+        compiler:
+            - {name: "gcc", version: "16.2.0"}
+        stream_array_size: 35000000000
+        ntimes: 10
+        minimum_triad_gbs: 1486  # CPU Triad baseline s17.1 (min 1564 GB/s).
+        gpu_stream_array_size: 7500000000
+        # After the GPU module purge, this path lets gpu_modules load pe first.
+        gpu_preamble:
+            - "module use /pe/configs"
+        gpu_modules:
+            - pe
+            - gcc/16.2.0
+            - cudatoolkit/13.5.1
+        # GPU Triad min 8259 GB/s (s18.1), 8261 GB/s with this launcher (s21.1).
+        minimum_gpu_triad_gbs: 7846

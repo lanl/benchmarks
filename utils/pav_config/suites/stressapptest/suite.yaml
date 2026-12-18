@@ -9,9 +9,8 @@ stressapptest:
         stressapptest is a randomized, multi-threaded memory-interface stress test. It
         allocates a large block of memory and has many threads copy and CRC-check random
         blocks, to expose marginal memory, memory-controller and CPU faults. It is not an
-        MPI program: one independent copy runs on each node. With schedule.nodes greater
-        than 1, Pavilion starts one job step per node inside a single Slurm allocation, so
-        results are kept per node.
+        MPI program. One Slurm step runs an independent task on each allocated node,
+        with one output file per node.
 
         Memory size: stressapptest sizes itself from the node's total RAM, which is more
         than a Slurm job is allowed to use, and gets OOM-killed. So -M is always passed
@@ -26,7 +25,7 @@ stressapptest:
     permute_on: compiler
 
     variables:
-        # Compiler module, loaded after the preamble. Set per host.
+        # Compiler module loaded after the preamble.
         compiler?:
             - {name: "gcc", version: "15.2.0"}
         # Shell commands run before the modules are loaded (e.g. to switch the programming
@@ -43,14 +42,9 @@ stressapptest:
         sat_args?: "-W"
         # Set per host once a baseline exists. 0 disables the check.
         minimum_mb_s?: 0
-        # Job steps are launched this many at a time, then we pause, so that
-        # launching on a large allocation doesn't swamp slurmctld.
-        node_stagger?: 20
-        wait_time?: 5
 
     schedule:
-        # One Slurm job covers all nodes; stressapptest runs once on each node as its
-        # own job step (see run.cmds). Override on the command line, e.g.
+        # Override the node count on the command line, e.g.
         #   pav run stressapptest -c schedule.nodes=3
         #   pav run stressapptest -c schedule.nodes=100%
         nodes: 1
@@ -59,9 +53,15 @@ stressapptest:
         slurm:
             sbatch_extra:
                 - "--exclusive"
+            srun_extra:
+                - '--cpus-per-task="$SLURM_CPUS_ON_NODE"'
+                - "--cpu-bind=none"
+                - "--mem=0"
+                # Let the other nodes finish if one task fails.
+                - "--kill-on-bad-exit=0"
 
     build:
-        preamble: "{{sat_preamble.*}}"
+        preamble+: "{{sat_preamble.*}}"
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
 
@@ -72,25 +72,18 @@ stressapptest:
             - "[ -x src/stressapptest ] || exit 1"
 
     run:
-        preamble: "{{sat_preamble.*}}"
+        preamble+: "{{sat_preamble.*}}"
         modules:
             - "{{compiler.name}}/{{compiler.version}}"
+        timeout: 600
 
         cmds:
             # sched.test_min_mem is the smallest per-node memory, in bytes.
             - "MEM_MB=$(( {{sched.test_min_mem}} / 1048576 * {{mem_pct}} / 100 ))"
             - 'echo "Testing ${MEM_MB} MB per node"'
-            - "pids=()"
-            - "for node in $(scontrol show hostnames $SLURM_JOB_NODELIST)"
-            - "do"
-            - "  srun -N1 -n1 -w $node -c $SLURM_CPUS_ON_NODE --cpu-bind=none --mem=0 ./src/src/stressapptest -s {{seconds}} -M $MEM_MB {{sat_args}} &> ${node}.sat &"
-            - "  pids+=($!)"
-            - "  if [ $(( ${#pids[@]} % {{node_stagger}} )) -eq 0 ]; then sleep {{wait_time}}; fi"
-            - "done"
-            # Fail the run if any node's srun failed (a bare 'wait' would hide it).
-            - "rc=0"
-            - 'for pid in "${pids[@]}"; do wait $pid || rc=1; done'
-            - "exit $rc"
+            - >-
+              {{sched.test_cmd}} bash -c 'exec "$@" &> "$(hostname).sat"' _
+              ./src/src/stressapptest -s {{seconds}} -M "$MEM_MB" {{sat_args}} || exit $?
 
     result_parse:
         constant:
