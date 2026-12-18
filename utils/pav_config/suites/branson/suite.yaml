@@ -29,8 +29,10 @@ _base:
     schedule:
         nodes: 1
         share_allocation: false
-        time_limit: 1  # Pavilion uses hours.
         slurm:
+            # Pavilion's hour-based time limit is emitted before sbatch_extra.
+            sbatch_extra:
+                - '--time=00:15:00'
             srun_extra: '{{mpi_srun_options.*}}'
 
     build:
