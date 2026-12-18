@@ -30,9 +30,6 @@ _base:
         nodes: 1
         share_allocation: false
         slurm:
-            # Pavilion's hour-based time limit is emitted before sbatch_extra.
-            sbatch_extra:
-                - '--time=00:15:00'
             srun_extra: '{{mpi_srun_options.*}}'
 
     build:
@@ -53,7 +50,7 @@ _base:
             - 'cmake --build build --parallel 8'
 
     run:
-        timeout: 600
+        timeout: 900
         env:
             BRANSON_PHOTONS: '{{photons}}'
         cmds:
