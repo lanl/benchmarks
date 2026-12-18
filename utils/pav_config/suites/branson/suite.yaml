@@ -399,6 +399,8 @@ _starlight:
 
     build:
         source_path: src
+        extra_files:
+            - fixed-width-integer-includes.patch
         purge_modules: true
         modules:
             - pe
@@ -408,6 +410,9 @@ _starlight:
         env:
             CC: gcc
             CXX: g++
+        prepend_cmds:
+            # GCC 16 no longer supplies these integer types through other headers.
+            - 'patch --batch --forward -p1 < fixed-width-integer-includes.patch'
         cmds:
             # The bundled pugixml declares CMake 3.4, below CMake 4's policy floor.
             - >-
@@ -453,7 +458,7 @@ starlight_cpu:
         tasks_per_node: 2
 
     build:
-        prepend_cmds:
+        prepend_cmds+:
             # Branson selects a CUDA build when any of these variables is set.
             - 'unset CUDADIR CUDACXX CUDA_HOME'
         cmds+:
@@ -483,9 +488,9 @@ starlight_gpu:
     build:
         modules+:
             - '{{branson_cuda}}'
-        extra_files:
+        extra_files+:
             - cuda-architecture.patch
-        prepend_cmds:
+        prepend_cmds+:
             # Apply the CUDA architecture to Pavilion's private source copy.
             - 'patch --batch --forward -p1 < cuda-architecture.patch'
             - 'export CUDACXX="$(command -v nvcc)"'
