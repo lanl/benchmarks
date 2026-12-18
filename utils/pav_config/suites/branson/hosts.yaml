@@ -19,6 +19,8 @@ venadito:
             - cpe
             - PrgEnv-gnu
             - gcc/15.2.0
+            # This Stackinator environment makes the GCC-matched Open MPI module visible.
+            - stackinator-pe/prgenv-gnu-openmpi-sandbox
             - openmpi/5.0.9-gcc-15.2.0
             - cmake/3.31.6
             - cudatoolkit
