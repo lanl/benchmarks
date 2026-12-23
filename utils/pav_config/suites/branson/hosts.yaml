@@ -1,0 +1,27 @@
+starlight:
+    variables:
+        cpu_modules: [pe, gcc/16.2.0, hpcx/2.52, cmake/4.5.1]
+        gpu_modules: [pe, gcc/16.2.0, hpcx/2.52, cmake/4.5.1, cudatoolkit/13.5.1]
+        mpi_srun_options: ['--mpi=pmix_v5', '--cpu-bind=cores']
+    run:
+        env:
+            # The current memlock limit prevents UCX from initializing RDMA.
+            UCX_TLS: 'sm,self'
+
+venadito:
+    variables:
+        cpu_preamble:
+            - 'module reset'
+            - 'module load futurepe'
+        cpu_modules: [gcc/15.2.0, hpcx/2.52, cmake/3.31.12]
+        # Use the current programming environment for CUDA.
+        gpu_modules:
+            - cpe
+            - PrgEnv-gnu
+            - gcc/15.2.0
+            # This Stackinator environment makes the GCC-matched Open MPI module visible.
+            - stackinator-pe/prgenv-gnu-openmpi-sandbox
+            - openmpi/5.0.9-gcc-15.2.0
+            - cmake/3.31.6
+            - cudatoolkit
+        mpi_srun_options: ['--mpi=pmix', '--cpu-bind=cores']

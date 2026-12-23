@@ -1,0 +1,18 @@
+--- a/src/mpi_types.h
++++ b/src/mpi_types.h
+@@ -15,1 +15,3 @@
++#include <cstdint>
++
+ #include "config.h"
+--- a/src/input.h
++++ b/src/input.h
+@@ -15,3 +15,4 @@
++#include <cstdint>
+ #include <functional>
+ #include <iostream>
+ #include <map>
+--- a/src/region.h
++++ b/src/region.h
+@@ -15,1 +15,2 @@
++#include <cstdint>
+ #include <cmath>
